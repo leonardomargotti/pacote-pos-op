@@ -1390,6 +1390,18 @@ function dataRetorno(iso, dia) {
   while (evitarRetorno(r)) r = somaDias(r, 7);   // feriado ou colado a um: mesmo dia da semana na semana seguinte
   return r;
 }
+// Retirada dos pontos no posto (pedido do médico em 15/12/2026: também pula feriado): 14 dias após a cirurgia;
+// se cair em fim de semana, feriado ou dia útil colado a um, vai para o próximo dia útil livre (nunca antes dos 14 dias)
+function dataPontos(iso) {
+  if (!iso) return '';
+  var r = somaDias(iso, 14);
+  for (var i = 0; i < 14; i++) {
+    var p = r.split('-'), dow = new Date(Date.UTC(+p[0], +p[1]-1, +p[2])).getUTCDay();
+    if (dow >= 1 && dow <= 5 && !evitarRetorno(r)) break;
+    r = somaDias(r, 1);
+  }
+  return r;
+}
 // Dia ruim para retorno (decisão do médico em 15/12/2026): o próprio feriado, ou o dia útil colado a um feriado
 // que cai em dia útil (véspera/"ponte"), porque o ambulatório pode estar fechado. Devolve o motivo ou ''.
 function evitarRetorno(iso) {
@@ -1781,7 +1793,7 @@ function secoesPaciente(D, d) {
   ].concat(assinatura({ size: 24 }));
 
   // ---- Orientações ----
-  var retiradaPontos = d.dataCirurgia ? ' (por volta de ' + dataBR(somaDias(d.dataCirurgia, 14)) + ')' : '';
+  var retiradaPontos = d.dataCirurgia ? ' (por volta de ' + dataBR(dataPontos(d.dataCirurgia)) + ')' : '';
   var OS = 24;
   var orient = [
     titulo('ORIENTAÇÕES PÓS-OPERATÓRIAS'),
@@ -1918,7 +1930,7 @@ function secaoResumo(D, d) {
     k.push(B([{ t: 'RETORNO: ', b: true }, { t: d.retorno ? 'em consultório, ' + dataBR(d.retorno) + ' (' + diaSemana(d.retorno) + ')' + (d.retornoHora ? ' às ' + d.retornoHora.replace(':', 'h') : '') + '.' : 'data a definir.', b: true }]));
   }
   k.push(B('Curativo no posto de saúde de 2 em 2 dias; avisar o PSF. Não molhar a ferida até a retirada dos pontos.'));
-  k.push(B('Retirada dos pontos em 14 dias' + (d.dataCirurgia ? ' (por volta de ' + dataBR(somaDias(d.dataCirurgia, 14)) + ')' : '') + ', no posto de saúde.'));
+  k.push(B('Retirada dos pontos em 14 dias' + (d.dataCirurgia ? ' (por volta de ' + dataBR(dataPontos(d.dataCirurgia)) + ')' : '') + ', no posto de saúde.'));
   if (d.movimentacao) k.push(B([{ t: 'Movimentação: ', b: true }, { t: d.movimentacao }]));
   k.push(B('Procurar a emergência se febre, vermelhidão, secreção na ferida ou dor que não cede com as medicações.'));
   if (tipo && tipo.tel) k.push(B('Fornecido o telefone particular do médico para dúvidas: ' + TEL_PARTICULAR + '.'));
@@ -1979,7 +1991,7 @@ function buildResumo(D, lista) {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { buildPacote: buildPacote, buildDoc: buildDoc, PROCEDIMENTOS: PROCEDIMENTOS, HOSPITAIS: HOSPITAIS, porExtenso: porExtenso, dataRetorno: dataRetorno, evitarRetorno: evitarRetorno, diaSemana: diaSemana,
+if (typeof module !== 'undefined') module.exports = { buildPacote: buildPacote, buildDoc: buildDoc, PROCEDIMENTOS: PROCEDIMENTOS, HOSPITAIS: HOSPITAIS, porExtenso: porExtenso, dataRetorno: dataRetorno, evitarRetorno: evitarRetorno, dataPontos: dataPontos, diaSemana: diaSemana,
   retornoProximo: retornoProximo, TIPOS: TIPOS, regraBN: regraBN, datasEspeciais: datasEspeciais, pascoa: pascoa, feriado: feriado,
   ANTIBIOTICOS: ANTIBIOTICOS, regraAtb: regraAtb, buildResumo: buildResumo, DESCRICOES: DESCRICOES, descricaoLinhas: descricaoLinhas };
 
