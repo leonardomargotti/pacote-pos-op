@@ -136,6 +136,12 @@ details.hs .in{padding:0 14px 14px}
 .logo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .logo img{height:44px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px}
 </style>
+<section>
+  <h2>Ausências (férias)</h2>
+  <p class="hint" style="margin:-4px 0 12px">Nenhum retorno cai nesses dias: vai para o primeiro dia de atendimento depois deles. Os pontos (no posto) não mudam. Fica guardado neste aparelho.</p>
+  <div id="ausCfg"></div>
+  <button type="button" class="btn" id="ausAdd" style="margin-top:10px">Adicionar período</button>
+</section>
 <section style="border:0">
   <h2>Hospitais</h2>
   <p class="hint" style="margin:-4px 0 12px">Dados do timbre, dia fixo do retorno e logo. Ficam guardados neste aparelho.</p>
@@ -1380,14 +1386,19 @@ function descricaoLinhas(d) {
 
 var DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 // Retorno: dia fixo do hospital (0=dom … 6=sáb) na semana que fica duas semanas depois da semana da cirurgia
-function dataRetorno(iso, dia) {
+// Períodos de ausência do médico (férias etc.), editados no app: [{ ini: 'AAAA-MM-DD', fim: 'AAAA-MM-DD' }]
+function ausente(iso, aus) {
+  return (aus || []).some(function (a) { return a && a.ini && a.fim && iso >= a.ini && iso <= a.fim; });
+}
+function dataRetorno(iso, dia, aus) {
   if (!iso || dia == null) return '';
   var p = iso.split('-'); var dt = new Date(Date.UTC(+p[0], +p[1]-1, +p[2]));
   var dow = dt.getUTCDay();
   var seg = -((dow + 6) % 7);              // volta à segunda-feira da semana da cirurgia
   var alvo = (dia + 6) % 7;                // dias após a segunda-feira
   var r = somaDias(iso, seg + 14 + alvo);
-  while (evitarRetorno(r)) r = somaDias(r, 7);   // feriado ou colado a um: mesmo dia da semana na semana seguinte
+  // feriado, colado a um ou médico ausente: mesmo dia da semana na semana seguinte
+  for (var i = 0; i < 60 && (evitarRetorno(r) || ausente(r, aus)); i++) r = somaDias(r, 7);
   return r;
 }
 // Retirada dos pontos no posto (pedido do médico em 15/12/2026: também pula feriado): 14 dias após a cirurgia;
@@ -1427,7 +1438,7 @@ function feriado(iso) {
   return moveis[iso] || '';
 }
 // Retorno nos consultórios de Braço do Norte: o dia de atendimento (0=dom … 6=sáb) mais perto de 14 dias após a cirurgia
-function retornoProximo(iso, dias) {
+function retornoProximo(iso, dias, aus) {
   if (!iso) return '';
   var melhor = null;
   for (var k = 7; k <= 28; k++) {
@@ -1438,7 +1449,10 @@ function retornoProximo(iso, dias) {
     if (dias.indexOf(dow) >= 0 && (melhor === null || dist(k) < dist(melhor))) melhor = k;
   }
   var r = somaDias(iso, melhor);
-  while (evitarRetorno(r)) r = somaDias(r, 7);   // feriado ou colado a um: mesmo dia da semana na semana seguinte
+  // feriado, colado a um ou médico ausente: próximo dia de atendimento livre (nunca antes)
+  for (var i = 0; i < 400 && (evitarRetorno(r) || ausente(r, aus)); i++) {
+    do { r = somaDias(r, 1); var q = r.split('-'); } while (dias.indexOf(new Date(Date.UTC(+q[0], +q[1]-1, +q[2])).getUTCDay()) < 0);
+  }
   return r;
 }
 // Tipos de paciente. CMD e Amigos do Hospital só valem no Hospital Santa Teresinha (Braço do Norte).
@@ -1991,7 +2005,7 @@ function buildResumo(D, lista) {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { buildPacote: buildPacote, buildDoc: buildDoc, PROCEDIMENTOS: PROCEDIMENTOS, HOSPITAIS: HOSPITAIS, porExtenso: porExtenso, dataRetorno: dataRetorno, evitarRetorno: evitarRetorno, dataPontos: dataPontos, diaSemana: diaSemana,
+if (typeof module !== 'undefined') module.exports = { buildPacote: buildPacote, buildDoc: buildDoc, PROCEDIMENTOS: PROCEDIMENTOS, HOSPITAIS: HOSPITAIS, porExtenso: porExtenso, dataRetorno: dataRetorno, evitarRetorno: evitarRetorno, ausente: ausente, dataPontos: dataPontos, diaSemana: diaSemana,
   retornoProximo: retornoProximo, TIPOS: TIPOS, regraBN: regraBN, datasEspeciais: datasEspeciais, pascoa: pascoa, feriado: feriado,
   ANTIBIOTICOS: ANTIBIOTICOS, regraAtb: regraAtb, buildResumo: buildResumo, DESCRICOES: DESCRICOES, descricaoLinhas: descricaoLinhas };
 
@@ -2019,6 +2033,10 @@ HK.forEach(k => { S.cfg[k] = Object.assign({}, HOSPITAIS[k], S.cfg[k] || {}); })
 // 14/12/2026: Santa Otília passou a ter retorno às 06:00 por padrão (antes "a definir"); corrige o que já estava salvo no aparelho
 const fixSO = !S.so6h;
 if (fixSO) { S.so6h = 1; if (!S.cfg.santaotilia.hora) S.cfg.santaotilia.hora = '06:00'; }
+// Ausências do médico (férias): nenhum retorno cai nesses dias. 15/12/2026: já vem com 28/12/2026 a 06/01/2027
+S.aus = Array.isArray(S.aus) ? S.aus : [];
+const fixAus = !S.ausV;
+if (fixAus) { S.ausV = 1; S.aus.push({ ini: '2026-12-28', fim: '2027-01-06' }); }
 S.lista = Array.isArray(S.lista) ? S.lista : [];
 S.lista.forEach(p => { if (p.exp !== 'sim') p.exp = 'nao';
   if (!ANTIBIOTICOS[p.atb]) p.atb = p.cefa === 'sim' ? 'cefalexina' : p.cefa === 'nao' ? 'nao' : regraAtb(p.anest); delete p.cefa;
@@ -2046,9 +2064,16 @@ function aplicaPreset(p) {
 const temExposta = p => (PROCEDIMENTOS[p.proc] || {}).grupo === 'Fraturas' || p.proc === 'outro';
 function recalcRet(p) {
   const H = S.cfg[p.hosp]; const bn = regraBN(p.tipo, p.hosp);
-  if (bn) { p.ret = retornoProximo(p.data, bn.dias); p.retH = ''; }
-  else { p.ret = dataRetorno(p.data, +H.dia); p.retH = H.hora || ''; }
+  if (bn) { p.ret = retornoProximo(p.data, bn.dias, S.aus); p.retH = ''; }
+  else { p.ret = dataRetorno(p.data, +H.dia, S.aus); p.retH = H.hora || ''; }
 }
+// Pacientes já salvos com retorno em feriado, colado a feriado ou durante uma ausência: recalcula
+function corrigeRetornos() {
+  let n = 0;
+  S.lista.forEach(p => { if (p.ret && p.data && (evitarRetorno(p.ret) || ausente(p.ret, S.aus))) { recalcRet(p); n++; } });
+  return n;
+}
+if (corrigeRetornos()) salvar();
 let seq = Date.now();
 function novo(o) {
   o = o || {};
@@ -2222,6 +2247,29 @@ $('limpar').addEventListener('click', () => {
   if (!limparArmado) { limparArmado = true; $('limpar').textContent = 'Toque de novo para limpar'; setTimeout(() => { limparArmado = false; $('limpar').textContent = 'Limpar lista'; }, 4000); return; }
   limparArmado = false; $('limpar').textContent = 'Limpar lista'; S.lista = []; renderLista(); salvar(); msg('');
 });
+
+// ---------- ausências ----------
+function renderAus() {
+  $('ausCfg').innerHTML = S.aus.length ? S.aus.map((a, i) =>
+    '<div class="g" style="align-items:end;margin-bottom:8px">' +
+    '<div><label for="ausI' + i + '">De</label><input type="date" id="ausI' + i + '" data-aus="' + i + '" data-f="ini" value="' + esc(a.ini) + '"></div>' +
+    '<div><label for="ausF' + i + '">Até (inclusive)</label><input type="date" id="ausF' + i + '" data-aus="' + i + '" data-f="fim" value="' + esc(a.fim) + '"></div>' +
+    '<div class="full"><button type="button" class="lnk" data-rmaus="' + i + '">Remover este período</button></div></div>').join('')
+    : '<p class="hint">Nenhum período cadastrado.</p>';
+}
+// recalcula os retornos; quem continuar na mesma data mantém o horário que estava
+function ausMudou() { S.lista.forEach(p => { const d = p.ret, h = p.retH; recalcRet(p); if (p.ret === d) p.retH = h; }); renderLista(); salvar(); }
+$('ausCfg').addEventListener('change', e => {
+  const i = e.target.dataset.aus; if (i == null) return;
+  S.aus[+i][e.target.dataset.f] = e.target.value;
+  const a = S.aus[+i]; if (a.ini && a.fim && a.fim < a.ini) { a.fim = a.ini; renderAus(); }
+  ausMudou();
+});
+$('ausCfg').addEventListener('click', e => {
+  const b = e.target.closest('[data-rmaus]'); if (!b) return;
+  S.aus.splice(+b.dataset.rmaus, 1); renderAus(); ausMudou();
+});
+$('ausAdd').addEventListener('click', () => { S.aus.push({ ini: '', fim: '' }); renderAus(); salvar(); });
 
 // ---------- hospitais ----------
 const SEMANA = [[1, 'Segunda'], [2, 'Terça'], [3, 'Quarta'], [4, 'Quinta'], [5, 'Sexta']];
@@ -2649,7 +2697,7 @@ $('lerTxt').addEventListener('click', () => {
   importar({ texto: t });
 });
 
-renderHosp(); renderCfg(); renderLista();
+renderHosp(); renderAus(); renderCfg(); renderLista();
 }
 </script>
 </body>
