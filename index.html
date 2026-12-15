@@ -60,6 +60,10 @@ section h2{font-size:23px;color:var(--navy);margin-bottom:12px}
 .cod{font:700 clamp(30px,9vw,44px)/1.1 ui-monospace,Consolas,monospace;letter-spacing:.08em;color:var(--navy);margin:6px 0 10px}
 #codIn{font:700 26px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;max-width:280px}
 .passos{margin:8px 0 0;padding-left:22px}.passos li{margin:4px 0}
+/* endereço do site numa linha só: um toque seleciona tudo (pedido do médico, para copiar e mandar ao computador) */
+.end{display:block;margin:6px 0;padding:8px 10px;border:1px solid var(--line,#c9d3e3);border-radius:8px;font-weight:700;font-size:clamp(14px,4.2vw,17px);line-height:1.35;
+  user-select:all;-webkit-user-select:all;overflow-wrap:anywhere;color:var(--navy)}
+.end+.btn{min-height:40px;margin-bottom:4px}
 body.so-envio main>section:not(#xfer),body.so-envio .bar{display:none}
 #envBox{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
 #envBox[hidden]{display:none}
@@ -188,7 +192,7 @@ details.hs .in{padding:0 14px 14px}
   <div class="cod" id="envCod"></div>
   <ol class="passos">
     <li>Toque em <b>Enviar</b>: abre o Chrome e manda a lista, criptografada.</li>
-    <li>No computador, abra <b>leonardomargotti.github.io/pacote-pos-op</b>, digite o código e toque em <b>Receber</b>.</li>
+    <li>No computador, abra:<span class="end">leonardomargotti.github.io/<wbr>pacote-pos-op</span><button type="button" class="btn" data-copia>Copiar endereço</button><br>digite o código e toque em <b>Receber</b>.</li>
   </ol>
   <p class="hint" id="envInfo"></p>
   <div class="row" style="margin-top:14px">
@@ -2800,6 +2804,14 @@ $('goPc').addEventListener('click', async () => {
 });
 // --- site público: ponte (celular) e recepção (computador) ---
 function xfer(html) { const x = $('xfer'); x.hidden = false; x.innerHTML = html; return x; }
+// Botão "Copiar endereço": copia o endereço do site; se o navegador não deixar (ex.: dentro do Claude), seleciona a linha inteira
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-copia]'); if (!b) return;
+  const el = b.previousElementSibling; const t = 'https://' + el.textContent.trim();
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado ✓'; }
+  catch (_) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selecionado: toque em Copiar'; }
+  setTimeout(() => { b.textContent = 'Copiar endereço'; }, 2500);
+});
 async function enviarDoLink() {
   document.body.classList.add('so-envio');
   const h = location.hash.slice('#enviar='.length), i = h.indexOf('.');
@@ -2811,7 +2823,8 @@ async function enviarDoLink() {
     const r = await fetch('https://ntfy.sh/' + top + '?filename=pacote.bin', { method: 'PUT', body: corpo });
     if (!r.ok) throw new Error('o serviço respondeu ' + r.status);
     history.replaceState(null, '', location.pathname + location.search); // tira a lista do endereço e do histórico
-    xfer('<h2>Enviado ✓</h2><ol class="passos"><li>No computador, abra <b>leonardomargotti.github.io/pacote-pos-op</b>.</li>' +
+    xfer('<h2>Enviado ✓</h2><ol class="passos"><li>No computador, abra:<span class="end">leonardomargotti.github.io/<wbr>pacote-pos-op</span>' +
+      '<button type="button" class="btn" data-copia>Copiar endereço</button></li>' +
       '<li>Digite o código que aparece no app do Claude e toque em <b>Receber</b>.</li></ol>' +
       '<p class="hint">Vale por 3 horas (até ' + esc(hora(Date.now() + 3 * 3600e3)) + '). Pode fechar esta aba.</p>');
   } catch (e) {
