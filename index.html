@@ -136,6 +136,23 @@ details.hs .in{padding:0 14px 14px}
 .logo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .logo img{height:44px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px}
 </style>
+<style>
+.extras{display:flex;flex-direction:column;gap:10px}
+.extras .ex{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.extras .exn small{color:var(--mut);display:block;margin-top:2px}
+.extras .g{margin-top:8px}
+#medDb .cl{margin:12px 0 4px;font-weight:700;color:var(--mut);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+#medDb .md{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+#medDb .md small{display:block;color:var(--mut)}
+#medDb .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:6px}
+#medDb .tag.ce{border-color:var(--acc)}
+#medDb .tag.no{border-color:#c0392b;color:#c0392b}
+</style>
+<section>
+  <h2>Banco de remédios</h2>
+  <p class="hint" style="margin:-4px 0 8px">Os remédios que aparecem para escolher em cada paciente, com o tipo de receita exigido. Para mudar o texto de um remédio só num paciente, edite a quantidade e a posologia em "Outras medicações".</p>
+  <details><summary id="medDbSum">Ver a lista</summary><div id="medDb"></div></details>
+</section>
 <section>
   <h2>Ausências (férias)</h2>
   <p class="hint" style="margin:-4px 0 12px">Nenhum retorno cai nesses dias: vai para o primeiro dia de atendimento depois deles. Os pontos (no posto) não mudam. Fica guardado neste aparelho.</p>
@@ -242,6 +259,15 @@ var PROCEDIMENTOS = {
     mov: 'Movimentar os dedos livremente desde o primeiro dia, abrindo e fechando a mão várias vezes ao dia. Manter a mão elevada acima do nível do coração nos primeiros dias. Evitar carregar peso, apoiar o corpo sobre a mão e fazer força de preensão até a retirada dos pontos.',
     fisio: [DOR, CIC + ' e da região palmar (dor no pilar)', 'Deslizamento neural do nervo mediano e tendíneo dos flexores', 'Ganho de amplitude de movimento de punho e dedos (GRADUAL)', 'Fortalecimento de preensão e pinça (GRADUAL)']
   },
+  // 16/12/2026, a partir do plano cirúrgico do médico (CISTO SINOVIAL.txt): CID M71.3, anestesia local, cefalexina,
+  // fisioterapia com os objetivos dele e 20 sessões. Dias de atestado e movimentação: proposta do Claude, a confirmar.
+  cisto: {
+    grupo: 'Mão e punho', rotulo: 'Cisto sinovial (exérese)',
+    texto: 'Exérese de cisto sinovial, punho {lado}', gen: 'm',
+    diag: 'Cisto sinovial', cid: 'M71.3', dias: 30, anestesia: 'local', ses: 20,
+    mov: 'Movimentar os dedos livremente desde o primeiro dia, abrindo e fechando a mão várias vezes ao dia. Manter a mão elevada nos primeiros dias. Evitar carregar peso e apoiar o corpo sobre o punho operado até a retirada dos pontos.',
+    fisio: ['Analgesia', 'Ganho de amplitude de movimento de punho e dedos da mão (GRADUAL)', 'Fortalecimento da musculatura do antebraço e da mão (GRADUAL)']
+  },
   radio: {
     grupo: 'Fraturas', rotulo: 'Fratura do rádio distal',
     texto: 'Osteossíntese de fratura da extremidade distal do rádio, punho {lado}', gen: 'm',
@@ -252,8 +278,9 @@ var PROCEDIMENTOS = {
   // ---- Ombro ----
   manguito: {
     grupo: 'Ombro', rotulo: 'Manguito rotador',
-    texto: 'Reparo artroscópico do manguito rotador, ombro {lado}', gen: 'm',
-    diag: 'Síndrome do manguito rotador', cid: 'M75.1', dias: 90, anestesia: 'anestesista', ses: 20,
+    // 16/12/2026: texto, diagnóstico e CID conforme o plano cirúrgico do médico (reparo com âncora, CID S46.0)
+    texto: 'Reparo de lesão do manguito rotador, ombro {lado}', gen: 'm',
+    diag: 'Lesão do manguito rotador', cid: 'S46.0', dias: 90, anestesia: 'anestesista', ses: 20,
     mov: 'Usar a tipoia o tempo todo, inclusive para dormir, retirando apenas para o banho e para os exercícios orientados. Movimentar cotovelo, punho e dedos várias vezes ao dia. Não elevar o braço operado por conta própria e não carregar peso com ele.',
     fisio: [DOR, 'Mobilização de cotovelo, punho e mão; exercícios pendulares', 'Amplitude de movimento passiva do ombro, sem elevação ativa nas primeiras 6 semanas (GRADUAL)', 'Exercícios ativo-assistidos e ativos a partir de 6 semanas (GRADUAL)', 'Controle escapular e fortalecimento do manguito rotador a partir de 12 semanas (GRADUAL)']
   },
@@ -327,6 +354,7 @@ var PROCEDIMENTOS = {
     grupo: 'Tornozelo e pé', rotulo: 'Hálux valgo',
     texto: 'Correção cirúrgica de hálux valgo, pé {lado}', gen: 'm',
     diag: 'Hálux valgo', cid: 'M20.1', dias: 90, anestesia: 'anestesista',
+    alta: 'ALTA NO FINAL DA TARDE APÓS TER URINADO E ESTAR MEXENDO AS PERNAS OU AMANHÃ PELA MANHÃ SE TUDO OK', // texto do médico
     mov: 'Usar a sandália pós-operatória sempre que estiver em pé, apoiando o peso no calcanhar. Manter o pé elevado sempre que estiver sentado ou deitado. Caminhar apenas o necessário nas primeiras semanas. Movimentar o tornozelo várias vezes ao dia.',
     fisio: [DOR, CIC, 'Amplitude de movimento passiva e ativa da 1ª articulação metatarsofalângica (GRADUAL)', 'Fortalecimento da musculatura intrínseca do pé (GRADUAL)', 'Treino de marcha com descarga progressiva e propriocepção (GRADUAL)']
   },
@@ -432,17 +460,13 @@ var DESCRICOES = {
     SUTURA DO RETALHO SOBRE O COTO ÓSSEO
     REGULARIZAÇÃO DAS BORDAS LATERAIS DA FERIDA OPERATÓRIA
     CURATIVOS ESTÉREIS`),
+  // Texto do próprio médico (CISTO SINOVIAL.txt, recebido em 16/12/2026); a região da incisão fica entre colchetes
   cisto_sinovial: M('Mão e punho', 'Cisto sinovial — exérese', 'ANESTESIA LOCAL', `
     PACIENTE EM DDH SOB {ANEST}
-    [GARROTE PNEUMÁTICO NO BRAÇO {LADO}]
     ${AA}
-    INCISÃO DE APROXIMADAMENTE [3] CM SOBRE A LESÃO CÍSTICA EM [REGIÃO DORSAL DO PUNHO] {LADO}
-    DIVULSÃO POR PLANOS, TOMANDO CUIDADO COM AS ESTRUTURAS NOBRES
-    IDENTIFICAÇÃO DO CISTO SINOVIAL E DO SEU PEDÍCULO ATÉ A [CÁPSULA ARTICULAR / BAINHA TENDÍNEA]
-    EXÉRESE COMPLETA DO CISTO COM O PEDÍCULO E A BASE CAPSULAR
-    [MATERIAL ENVIADO PARA EXAME ANATOMOPATOLÓGICO]
+    INCISÃO DE APROXIMADAMENTE [3] CM EM REGIÃO [VOLAR] DO PUNHO {LADO}
+    RESSECÇÃO DO CISTO TOMANDO CUIDADO COM AS ESTRUTURAS NOBRES
     LAVAGEM ABUNDANTE COM SORO FISIOLÓGICO
-    [SOLTURA DO GARROTE +] REVISÃO DA HEMOSTASIA
     SUTURA COM FIO DE NYLON 4
     CURATIVOS ESTÉREIS
     URPA`),
@@ -1368,7 +1392,7 @@ var DESCRICOES = {
     URPA`)
 };
 // Modelo padrão de cada procedimento do app (o médico pode trocar por paciente)
-var DESC_PADRAO = { gatilho: 'gatilho', carpo: 'carpo', radio: 'radio_placa', manguito: 'manguito_artro', clavicula: 'clavicula',
+var DESC_PADRAO = { gatilho: 'gatilho', carpo: 'carpo', cisto: 'cisto_sinovial', radio: 'radio_placa', manguito: 'manguito_aberto', clavicula: 'clavicula',
   umero: 'umero_philos', femur: 'femur_dhs', atq: 'atq_cimentada', apq: 'apq_bipolar', atj: 'atj', menisco: 'menisco',
   lca: 'lca_flexores', tornozelo: 'tornozelo_bimaleolar', halux: 'halux', retirada_fk: 'desbridamento_fk', outro: '' };
 Object.keys(DESC_PADRAO).forEach(function (k) { PROCEDIMENTOS[k].desc = DESC_PADRAO[k]; });
@@ -1481,6 +1505,61 @@ var ANTIBIOTICOS = {
   moxifloxacino: { rotulo: 'Moxifloxacino 400 mg — 1x/dia, 21 dias (fratura exposta)', med: { nome: 'Moxifloxacino 400 mg', qtd: '21 cps',
     pos: 'Tomar 1 comprimido ao dia por 21 dias.' } }
 };
+// ===================== BANCO DE MEDICAMENTOS (16/12/2026) =====================
+// Texto dos remédios que o médico mais usa (MEDICAMENTOS + FISIO.txt e planos cirúrgicos dele); "proposta" = sugerido pelo
+// Claude, posologia a conferir pelo médico. receita (Portaria SVS/MS 344/98 e RDC de antimicrobianos):
+//   simples  — sem controle (pode ir no receituário de controle especial, como ele já faz);
+//   especial — Receituário de Controle Especial em 2 vias (lista C1; A2 em até 100 mg por unidade: codeína, tramadol);
+//   A / B    — exige Notificação de Receita (talão amarelo A / azul B): o app NÃO imprime, só avisa.
+// via: oral, im (intramuscular), inj (injetável no local), ext (uso externo). par: contém paracetamol (para a nota de dose máxima).
+// slot: em que campo do paciente aparece (opi = folha do opioide; ana/aine = folha do analgésico e anti-inflamatório; os demais vão em "Outras medicações").
+var MEDICAMENTOS = {
+  // ---- analgésicos simples ----
+  sonridor: { slot: 'ana', classe: 'Analgésico', nome: 'Sonridor 500 mg efervescente', curto: 'Sonridor', qtd: '20 cps', via: 'oral', receita: 'simples', par: true,
+    pos: 'Tomar 1 comprimido de 6/6 horas por 5 dias e, após, se dor.' },
+  novalgina: { slot: 'ana', classe: 'Analgésico', nome: 'Novalgina (dipirona) 1 g efervescente', curto: 'Novalgina', qtd: '20 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido de 6/6 horas por 3 dias e, após, se dor.' },
+  // ---- anti-inflamatórios ----
+  ecoxe: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Ecoxe (etoricoxibe) 90 mg', curto: 'Ecoxe', qtd: '2 caixas', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido ao dia por 7 dias e, após, se dor.' },
+  bicerto: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Bicerto (cetoprofeno) 150 mg', curto: 'Bicerto', qtd: '10 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido de 12/12 horas por 5 dias.' },
+  // ---- opioides ----
+  paco: { slot: 'opi', classe: 'Opioide', nome: 'PACO (paracetamol + fosfato de codeína)', curto: 'PACO', qtd: '1 caixa', via: 'oral', receita: 'especial', par: true,
+    pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' },
+  codpar: { slot: 'opi', classe: 'Opioide', nome: 'Cod Par (paracetamol 500 mg + fosfato de codeína 30 mg)', curto: 'Cod Par', qtd: '2 caixas', via: 'oral', receita: 'especial', par: true,
+    pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' },
+  tramadol: { slot: 'opi', classe: 'Opioide', nome: 'Tramadol 50 mg', curto: 'Tramadol', qtd: '2 caixas', via: 'oral', receita: 'especial',
+    pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' },
+  oxypynal: { slot: 'opi', classe: 'Opioide', nome: 'Oxypynal (oxicodona) 10 mg', curto: 'Oxypynal', qtd: '2 caixas', via: 'oral', receita: 'A',
+    pos: 'Tomar 1 comprimido ao dia por 30 dias e, após, se dor.' },
+  // ---- outras medicações (folha própria) ----
+  musculare: { classe: 'Relaxante muscular', nome: 'Musculare (ciclobenzaprina) 10 mg', qtd: '2 caixas', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido à noite por 14 dias e, após, se dor.' },
+  pregabalina: { classe: 'Dor neuropática', nome: 'Pregabalina (Mobale) 75 mg', qtd: '60 cps', via: 'oral', receita: 'especial',
+    pos: 'Tomar 1 comprimido à noite por 6 meses.' },
+  amitriptilina: { classe: 'Antidepressivo', proposta: true, nome: 'Amitriptilina 25 mg', qtd: '30 cps', via: 'oral', receita: 'especial',
+    pos: 'Tomar 1 comprimido à noite por 30 dias.' },
+  duloxetina: { classe: 'Antidepressivo', proposta: true, nome: 'Duloxetina 30 mg', qtd: '30 cps', via: 'oral', receita: 'especial',
+    pos: 'Tomar 1 comprimido pela manhã por 30 dias.' },
+  omeprazol: { classe: 'Protetor gástrico', proposta: true, nome: 'Omeprazol 20 mg', qtd: '14 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido em jejum, 30 minutos antes do café, por 14 dias.' },
+  permese: { classe: 'Corticoide injetável', nome: 'Permese (betametasona 5 mg + 2 mg/mL) injetável', qtd: '5 caixas', via: 'im', receita: 'simples',
+    pos: 'Aplicar 1 ampola intramuscular hoje e 1 ampola a cada 30 dias por 5 meses.' },
+  dexaneurin: { classe: 'Corticoide + vitaminas B', nome: 'Dexaneurin (dexametasona + vitaminas B1, B6 e B12) injetável', qtd: '3 caixas', via: 'im', receita: 'simples',
+    pos: 'Aplicar 1 ampola intramuscular hoje, 1 ampola em 3 dias e 1 ampola em 6 dias (esquema 1-3-6). Repetir o esquema a cada 30 dias por 4 meses.' },
+  triancil: { classe: 'Corticoide injetável', nome: 'Triancil 20 mg injetável (5 ampolas de 1 mL)', qtd: '1 caixa', via: 'inj', receita: 'simples',
+    pos: 'Aplicar no local indicado, em ambiente ambulatorial.' },
+  rifocina: { classe: 'Antibiótico tópico', nome: 'Rifocina spray (rifamicina)', qtd: '1 tubo', via: 'ext', receita: 'simples',
+    pos: 'Aplicar no local indicado a cada troca de curativo.' },
+  venvanse: { classe: 'Psicoestimulante', nome: 'Venvanse (lisdexanfetamina) 30 mg', qtd: '60 cps', via: 'oral', receita: 'A',
+    pos: 'Tomar 1 comprimido pela manhã.' }
+};
+var VIAS = { oral: 'USO ORAL', im: 'USO INTRAMUSCULAR', inj: 'USO INJETÁVEL', ext: 'USO EXTERNO' };
+var RECEITAS = { simples: 'receita simples', especial: 'controle especial (2 vias)', antimicrobiano: 'antimicrobiano (2 vias, uma retida)', A: 'Notificação de Receita A (talão amarelo) — o app não imprime', B: 'Notificação de Receita B (talão azul) — o app não imprime' };
+function imprimivel(k) { var m = MEDICAMENTOS[k]; return !!m && m.receita !== 'A' && m.receita !== 'B'; }
+// Padrões do pacote (iguais aos de antes do banco): PACO, Sonridor e Ecoxe
+var MED_PADRAO = { opi: 'paco', ana: 'sonridor', aine: 'ecoxe' };
 function regraAtb(anest, exposta) { return exposta ? 'moxifloxacino' : anest === 'local' ? 'cefalexina' : 'nao'; }
 var TEL_PARTICULAR = '(48) 99932-9000'; // espaço que não quebra a linha
 function regraBN(tipo, hospital) { var t = TIPOS[tipo]; return t && t.bn && hospital === 'santateresinha' ? t : null; }
@@ -1552,20 +1631,50 @@ function pad2(n) { n = parseInt(n, 10); return n < 10 ? '0' + n : String(n); }
 function antibioticoDe(d) { // chave de ANTIBIOTICOS; compatível com o campo antigo cefalexina (true/false)
   return d.antibiotico != null ? d.antibiotico : (d.cefalexina != null ? (d.cefalexina ? 'cefalexina' : 'nao') : regraAtb(d.anestesia));
 }
+// Remédio de um campo do paciente (opi/ana/aine): chave do banco, 'nao' ou ausente (= padrão, para dados antigos)
+function medDoCampo(d, campo, slot) {
+  var k = d[campo] == null || d[campo] === '' ? MED_PADRAO[slot] : d[campo];
+  return k !== 'nao' && imprimivel(k) ? k : null;
+}
+function medItem(k, o) {
+  var m = MEDICAMENTOS[k] || {}; o = o || {};
+  return { k: k, nome: o.nome || m.nome || '', qtd: o.qtd || m.qtd || '', pos: o.pos || m.pos || '', via: o.via || m.via || 'oral' };
+}
+// Folhas de receituário do paciente, na ordem do pacote: [{ meds: [...], nota }]
+//   1) antibiótico  2) opioide + rivaroxabana  3) analgésico + anti-inflamatório  4…) outras medicações (até 3 por folha)
 function prescricoes(d) {
+  var folhas = [];
   var a = ANTIBIOTICOS[antibioticoDe(d)];
-  var paco = [{ nome: 'PACO (paracetamol + fosfato de codeína)', qtd: '1 caixa', pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' }];
-  // Profilaxia de TVP (modelo do Dr. Leonardo): rivaroxabana 10 mg 1x/dia, 30 dias. Vai na folha do PACO.
+  if (a && a.med) { var am = Object.assign({ via: 'oral' }, a.med); folhas.push({ tipo: 'atb', meds: [am] }); }
+  var opi = medDoCampo(d, 'opioide', 'opi'), ana = medDoCampo(d, 'analgesico', 'ana'), aine = medDoCampo(d, 'aine', 'aine');
+  var f2 = opi ? [medItem(opi)] : [];
+  // Profilaxia de TVP (modelo do Dr. Leonardo): rivaroxabana 10 mg 1x/dia, 30 dias. Vai na folha do opioide.
   var tvpDias = parseInt(d.tvpDias, 10) || 0;
-  if (tvpDias > 0) paco.push({ nome: 'Rivaroxabana 10 mg', qtd: tvpDias + ' cps',
+  if (tvpDias > 0) f2.push({ nome: 'Rivaroxabana 10 mg', qtd: tvpDias + ' cps', via: 'oral',
     pos: 'Tomar 1 comprimido ao dia por ' + tvpDias + ' dias.',
     linhas: ['Iniciar após a alta hospitalar.', 'Tomar sempre no mesmo horário.', 'Não esquecer.', 'Não parar antes.'] });
-  var sonr = [
-    { nome: 'Sonridor 500 mg efervescente', qtd: '20 cps', pos: 'Tomar 1 comprimido de 6/6 horas por 5 dias e, após, se dor.' },
-    { nome: 'Ecoxe (etoricoxibe) 90 mg', qtd: '2 caixas', pos: 'Tomar 1 comprimido ao dia por 7 dias e, após, se dor.' }
-  ];
-  sonr.nota = 'não tomar Sonridor e PACO no mesmo horário. Máximo de 4 comprimidos de paracetamol em 24 horas, somando os dois.';
-  return { atb: a && a.med ? [a.med] : null, paco: paco, sonr: sonr };
+  if (f2.length) folhas.push({ tipo: 'opi', meds: f2 });
+  var f3 = [ana, aine].filter(Boolean).map(function (k) { return medItem(k); });
+  if (f3.length) {
+    var fl = { tipo: 'ana', meds: f3 };
+    // dois remédios com paracetamol (ex.: Sonridor + PACO): não tomar juntos e dose máxima somada
+    if (ana && opi && MEDICAMENTOS[ana].par && MEDICAMENTOS[opi].par)
+      fl.nota = 'não tomar ' + MEDICAMENTOS[ana].curto + ' e ' + MEDICAMENTOS[opi].curto + ' no mesmo horário. Máximo de 4 comprimidos de paracetamol em 24 horas, somando os dois.';
+    folhas.push(fl);
+  }
+  var ex = (d.extras || []).filter(function (x) { return x && (x.nome || MEDICAMENTOS[x.k]) && (!MEDICAMENTOS[x.k] || imprimivel(x.k)); })
+    .map(function (x) { return medItem(x.k, x); });
+  // Divide em folhas pelo espaço: título de via (1 linha) + nome (1) + posologia (~78 caracteres por linha); cabem 9 linhas,
+  // o mesmo da receita mais cheia (PACO + rivaroxabana), medida no Word
+  var atual = [], peso = 0, via0 = null;
+  ex.forEach(function (m) {
+    var w = 1 + Math.ceil(m.pos.length / 78) + (m.via !== via0 ? 1 : 0);
+    if (atual.length && (peso + w > 9 || atual.length === 3)) { folhas.push({ tipo: 'outros', meds: atual }); atual = []; peso = 0; via0 = null; w = 2 + Math.ceil(m.pos.length / 78); }
+    atual.push(m); peso += w; via0 = m.via;
+  });
+  if (atual.length) folhas.push({ tipo: 'outros', meds: atual });
+  var todas = []; folhas.forEach(function (f) { todas = todas.concat(f.meds); });
+  return { folhas: folhas, todas: todas, notas: folhas.filter(function (f) { return f.nota; }).map(function (f) { return f.nota; }) };
 }
 function fisioInicio(d) { var n = parseInt(d.fisioIni, 10); return isNaN(n) || n < 0 ? 14 : n; }
 
@@ -1688,9 +1797,11 @@ function secoesPaciente(D, d) {
     ], IN_W, { after: 40 }));
     k.push(P('', { exato: 20 })); // a célula precisa terminar em parágrafo; este não ocupa espaço
     // prescrição
-    var pk = [];
-    pk.push(P([{ t: 'USO ORAL', b: true, u: true }], { size: 22, after: 100, before: 60 }));
-    presc.forEach(function (m, i) {
+    var pk = [], viaAtual = null;
+    presc.meds.forEach(function (m, i) {
+      // título da via (USO ORAL, USO INTRAMUSCULAR…) antes do primeiro remédio e quando a via muda
+      var v = m.via || 'oral';
+      if (v !== viaAtual) { pk.push(P([{ t: VIAS[v] || 'USO ORAL', b: true, u: true }], { size: 22, after: 100, before: i ? 0 : 60 })); viaAtual = v; }
       pk.push(P([{ t: (i + 1) + ') ' + m.nome, b: true }, { t: '\t' + m.qtd, b: true }], {
         size: 22, after: 30, keepNext: true,
         tabs: [{ type: TabStopType.RIGHT, position: IN_W - 200, leader: 'dot' }]
@@ -1867,10 +1978,7 @@ function secoesPaciente(D, d) {
 
   // ---- Prescrições ----
   var rx = prescricoes(d);
-  var sections = [];
-  if (rx.atb) sections.push(folhaReceita(rx.atb));
-  sections.push(folhaReceita(rx.paco));
-  sections.push(folhaReceita(rx.sonr));
+  var sections = rx.folhas.map(folhaReceita);
   sections.push(retrato(atestado));
   sections.push(retrato(orient));
   sections.push(retrato(fisio));
@@ -1894,8 +2002,8 @@ function buildDoc(D, lista) {
 function buildPacote(D, d) { return buildDoc(D, [d]); }
 
 // ===================== RESUMO DE ALTA (2º arquivo) =====================
-// Uma página por paciente, na mesma ordem do pacote, só texto simples (sem tabelas, listas automáticas ou timbre),
-// para o médico copiar e colar no prontuário eletrônico do hospital.
+// Um bloco por lugar do prontuário (internação, POI, descrição, recomendações, fisioterapia, receita, atestado), na mesma
+// ordem do pacote, só texto simples (sem tabelas, listas automáticas ou timbre), para o médico copiar e colar no sistema do hospital.
 function secaoResumo(D, d) {
   var Paragraph = D.Paragraph, TextRun = D.TextRun, AlignmentType = D.AlignmentType;
   function P(spec, o) {
@@ -1919,76 +2027,118 @@ function secaoResumo(D, d) {
   var tipo = TIPOS[d.tipo];
   var k = [];
 
-  k.push(P([{ t: 'RESUMO DE ALTA — PÓS-OPERATÓRIO ORTOPÉDICO', b: true }], { size: 26, after: 120 }));
-  k.push(P([{ t: 'Paciente: ', b: true }, { t: d.nome || '' }]));
-  k.push(P([{ t: 'Hospital: ', b: true }, { t: (H.nome || '') + (H.cidade ? ' — ' + H.cidade + '/' + (H.uf || 'SC') : '') },
-    { t: (tipo ? '   Convênio: ' : ''), b: true }, { t: tipo ? tipo.rotulo.replace(/ \(.*\)$/, '') : '' }]));
-
-  // 1) cirurgia
-  k.push(T('1. CIRURGIA'));
-  k.push(B([{ t: 'Data: ', b: true }, { t: dataCir }]));
-  k.push(B([{ t: 'Procedimento realizado: ', b: true }, { t: procTxt + '.' }]));
-  k.push(B([{ t: 'Diagnóstico: ', b: true }, { t: (d.diagnostico || '') + (lado ? ' — ' + lado : '') + (d.cid ? ' (CID ' + d.cid + ')' : '') + '.' }]));
-  k.push(B([{ t: 'Anestesia: ', b: true }, { t: (d.anestesia === 'local' ? 'local' : 'com anestesista') + (d.exposta ? '. Fratura exposta' : '') + '.' }]));
-
-  // 2) atestado
-  k.push(T('2. ATESTADO'));
-  k.push(B('Afastamento do trabalho por ' + pad2(dias) + ' (' + porExtenso(dias) + ') dia' + (dias === 1 ? '' : 's') + ', a partir de ' + dataCir + (d.cid ? ', CID ' + d.cid : '') + '.'));
-
-  // 3) orientações
-  k.push(T('3. ORIENTAÇÕES DE ALTA (entregues por escrito)'));
-  var bn = regraBN(d.tipo, d.hospital);
-  if (bn) {
-    k.push(B([{ t: 'RETORNO: ', b: true }, { t: (d.retorno ? dataBR(d.retorno) + ' (' + diaSemana(d.retorno) + '), à tarde, ' : 'data a definir, ') + bn.local + '. ' + bn.marcar, b: true }]));
-  } else {
-    k.push(B([{ t: 'RETORNO: ', b: true }, { t: d.retorno ? 'em consultório, ' + dataBR(d.retorno) + ' (' + diaSemana(d.retorno) + ')' + (d.retornoHora ? ' às ' + d.retornoHora.replace(':', 'h') : '') + '.' : 'data a definir.', b: true }]));
+  // Blocos separados, no formato dos textos do médico (16/12/2026): cada bloco é colado num lugar do prontuário.
+  var AZ = '1F3864';
+  function BL(n, titulo, dica, quebra) { // título do bloco (não colar)
+    return new Paragraph({ pageBreakBefore: !!quebra, keepNext: true, spacing: { before: quebra ? 0 : 280, after: 80 },
+      border: { bottom: { style: D.BorderStyle.SINGLE, size: 6, color: AZ, space: 2 } },
+      children: [new TextRun({ text: '■ ' + n + '. ' + titulo, bold: true, font: 'Calibri', size: 22, color: AZ }),
+        new TextRun({ text: dica ? '   ' + dica : '', italics: true, font: 'Calibri', size: 17, color: '7F7F7F' })] });
   }
-  k.push(B('Curativo no posto de saúde de 2 em 2 dias; avisar o PSF. Não molhar a ferida até a retirada dos pontos.'));
-  k.push(B('Retirada dos pontos em 14 dias' + (d.dataCirurgia ? ' (por volta de ' + dataBR(dataPontos(d.dataCirurgia)) + ')' : '') + ', no posto de saúde.'));
-  if (d.movimentacao) k.push(B([{ t: 'Movimentação: ', b: true }, { t: d.movimentacao }]));
-  k.push(B('Procurar a emergência se febre, vermelhidão, secreção na ferida ou dor que não cede com as medicações.'));
-  if (tipo && tipo.tel) k.push(B('Fornecido o telefone particular do médico para dúvidas: ' + TEL_PARTICULAR + '.'));
+  function L(t, o) { o = o || {}; return P(typeof t === 'string' ? [{ t: t, b: o.b }] : t, { after: o.after || 0, size: 21 }); }
+  function I(t) { return new Paragraph({ spacing: { after: 0, line: 252 }, indent: { left: 567 },
+    children: [new TextRun({ text: t, font: 'Calibri', size: 21 })] }); }
+  function UP(s) { return String(s || '').toUpperCase(); }
+  var LADO = lado ? (/^e/i.test(lado) ? 'ESQUERDO' : 'DIREITO') : '';
+  var local = d.anestesia === 'local';
+  var pr = PROCEDIMENTOS[d.proc] || {};
+  var alta = local ? 'ALTA APÓS O PROCEDIMENTO CIRÚRGICO SE TUDO OK' : (pr.alta || 'ALTA AMANHÃ PELA MANHÃ SE TUDO OK');
+  var mod = DESCRICOES[d.descricao];
+  var anest = local ? 'ANESTESIA LOCAL' : (mod && mod.anest && mod.anest !== 'ANESTESIA' ? mod.anest : '[TIPO DE ANESTESIA]');
+  var rx = prescricoes(d);
+  var tem = function (t) { return rx.folhas.some(function (f) { return f.tipo === t; }); };
+  var bn = regraBN(d.tipo, d.hospital);
+  var retTxt = d.retorno ? dataBR(d.retorno) + ' (' + diaSemana(d.retorno) + ')' : '[DATA]';
+  var pontos = d.dataCirurgia ? dataBR(dataPontos(d.dataCirurgia)) : '';
 
-  // 4) fisioterapia
+  k.push(P([{ t: 'RESUMO DE ALTA — ' + (d.nome || ''), b: true }], { size: 26, after: 40 }));
+  k.push(P([{ t: (H.nome || '') + (H.cidade ? ' — ' + H.cidade + '/' + (H.uf || 'SC') : '') + (tipo ? ' · ' + tipo.rotulo.replace(/ \(.*\)$/, '') : '') + ' · cirurgia em ' + dataCir }], { size: 20, after: 40 }));
+  k.push(new Paragraph({ spacing: { after: 0 }, children: [new TextRun({ font: 'Calibri', size: 17, italics: true, color: '7F7F7F',
+    text: 'Cada bloco ■ é colado num lugar do prontuário (o título azul não). Conferir e completar o que estiver entre colchetes [ ].' })] }));
+
+  // 1) internação (antes da cirurgia)
+  k.push(BL(1, 'INTERNAÇÃO', 'colar antes da cirurgia'));
+  k.push(L('ORTOPEDIA - ' + dataCir));
+  k.push(L('INTERNA PARA TRATAMENTO CIRÚRGICO DE ' + UP(d.diagnostico || procTxt) + (d.proc === 'gatilho' && d.dedo ? ' — ' + UP(d.dedo) : '') +
+    (LADO ? ' — LADO ' + LADO : '') + ' (CONFIRMADO PELO PACIENTE ANTES DO PROCEDIMENTO CIRÚRGICO)', { after: 160 }));
+  k.push(L(alta + ' - ORIENTAÇÕES, RECEITA, ATESTADO E FISIOTERAPIA ANEXADOS NO PRONTUÁRIO.'));
+
+  // 2) POI (depois da cirurgia)
+  k.push(BL(2, 'POI — EVOLUÇÃO PÓS-OPERATÓRIA', 'colar depois da cirurgia'));
+  k.push(L(dataCir + ' -', { after: 120 }));
+  k.push(L('POI - ' + UP(procTxt) + ' COM ' + anest + (d.exposta ? ' (FRATURA EXPOSTA)' : '')));
+  k.push(I('PROCEDIMENTO SEM INTERCORRÊNCIAS'));
+  k.push(L('AO URPA', { after: 120 }));
+  k.push(L('ORIENTAÇÕES DE ALTA'));
+  var cond = [];
+  if (tem('opi') || rx.todas.some(function (m) { return m.k && MEDICAMENTOS[m.k] && MEDICAMENTOS[m.k].slot === 'ana'; })) cond.push('ANALGESIA');
+  if (rx.todas.some(function (m) { return m.k && MEDICAMENTOS[m.k] && MEDICAMENTOS[m.k].slot === 'aine'; })) cond.push('AINES');
+  if (tem('atb')) cond.push('ATB');
+  if ((parseInt(d.tvpDias, 10) || 0) > 0) cond.push('ANTICOAGULANTE');
+  cond.push('FISIOTERAPIA');
+  k.push(I(cond.join(' + ')));
+  k.push(I('CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS'));
+  k.push(I(bn ? 'RETORNO EM ' + UP(retTxt) + ', À TARDE, ' + UP(bn.local) : 'RETORNO EM CONSULTÓRIO EM ' + UP(retTxt) + (d.retornoHora ? ' ÀS ' + d.retornoHora.replace(':', 'H') : '')));
+  k.push(I('RETORNO À EMERGÊNCIA HOSPITALAR SE ALGUM SINAL DE RISCO'));
+  k.push(L(local ? 'ALTA HOSPITALAR' : alta, { after: 120 }));
+  k.push(L('CID ' + (d.cid || '[CID]')));
+
+  // 3) descrição cirúrgica
+  var ds = descricaoLinhas(d);
+  k.push(BL(3, 'DESCRIÇÃO CIRÚRGICA', ds ? (mod.rascunho ? 'RASCUNHO do assistente — conferir tudo' : 'modelo: ' + mod.rotulo + ' — conferir os colchetes') : 'sem modelo escolhido'));
+  if (ds) {
+    ['DATA: ' + dataCir, 'CIRURGIA: ' + UP(procTxt),
+      'DIAGNÓSTICO: ' + UP(d.diagnostico) + (LADO ? ' — LADO ' + LADO : '') + (d.cid ? ' — CID ' + d.cid : ''), ''].concat(ds)
+      .forEach(function (s) { k.push(L(s)); });
+  } else k.push(L('[Escolher o modelo em "Descrição cirúrgica" no app]'));
+
+  // 4) retorno e recomendações
+  k.push(BL(4, 'RETORNO E RECOMENDAÇÕES', 'entregues por escrito'));
+  if (bn) {
+    k.push(L('• Retornar em ' + retTxt + ', à tarde, ' + bn.local + '.', { b: true }));
+    k.push(I(bn.marcar));
+  } else k.push(L('• Retornar em consultório em ' + retTxt + (d.retornoHora ? ' às ' + d.retornoHora.replace(':', 'h') : '') + '.', { b: true }));
+  k.push(L('Recomendações:', { after: 0 }));
+  ['Trocar curativos no Posto de Saúde de 2 em 2 dias.',
+    'Avisar a unidade do PSF mais próxima de sua casa para acompanhamento com enfermeira ou médico da localidade.',
+    'Retornar à emergência hospitalar se febre, vermelhidão, secreção na ferida ou dor que não cede com as medicações.',
+    'Não molhar a ferida operatória até a retirada dos pontos.',
+    'Retirar os pontos em 14 dias' + (pontos ? ' (por volta de ' + pontos + ')' : '') + ', no posto de saúde.']
+    .concat(d.movimentacao ? [d.movimentacao] : [])
+    .concat(tipo && tipo.tel ? ['Telefone particular do médico para dúvidas: ' + TEL_PARTICULAR + '.'] : [])
+    .forEach(function (s) { k.push(L('• ' + s)); });
+
+  // 5) fisioterapia
   var ini = fisioInicio(d), ses = d.sessoes || 10;
   var objs = (d.fisio || []).filter(function (x) { return x && x.trim(); }).map(function (x) { return x.trim(); });
-  k.push(T('4. FISIOTERAPIA'));
-  k.push(B((ini === 0 ? 'Iniciar imediatamente após a alta hospitalar' : 'Iniciar em ' + ini + ' dias após a cirurgia') +
-    ', ' + pad2(ses) + ' (' + porExtenso(ses) + ') sessões, de forma gradual, conforme tolerância.'));
-  if (objs.length) k.push(B([{ t: 'Objetivos: ', b: true }, { t: objs.map(minusc).join('; ') + '.' }]));
+  k.push(BL(5, 'FISIOTERAPIA', 'pedido entregue em folha própria'));
+  k.push(L((ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR' : 'INICIAR EM ' + ini + ' DIAS APÓS O TRATAMENTO CIRÚRGICO') + ', DE FORMA GRADUAL, CONFORME TOLERÂNCIA DO PACIENTE.', { after: 120 }));
+  k.push(L('Solicito:'));
+  objs.forEach(function (o) { k.push(I(o)); });
+  k.push(L(pad2(ses) + ' sessões', { after: 0 }));
+  k.push(L('OBRIGADO'));
 
-  // 5) medicações
-  var rx = prescricoes(d);
-  var meds = (rx.atb || []).concat(rx.paco, rx.sonr);
-  k.push(T('5. MEDICAÇÕES PRESCRITAS (receituário de controle especial, 2 vias)'));
-  meds.forEach(function (m) {
-    var extra = (m.extra ? ' ' + m.extra : '') + (m.linhas ? ' ' + m.linhas.join(' ') : '');
-    k.push(B([{ t: m.nome + ' (' + m.qtd + '): ', b: true }, { t: minusc(m.pos) + extra }]));
-  });
-  k.push(B('Orientado: ' + rx.sonr.nota));
-
-  var nRec = (rx.atb ? 1 : 0) + 2;
-  k.push(P([{ t: 'Documentos entregues: ', b: true }, { t: nRec + ' receituários de controle especial, atestado médico, orientações pós-operatórias e pedido de fisioterapia.' }], { before: 200 }));
-  k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { before: 300, after: 0 }));
-
-  // 6) descrição cirúrgica (página seguinte), a partir do modelo escolhido — o médico confere e edita antes de colar
-  var ds = descricaoLinhas(d);
-  if (ds) {
-    var mod = DESCRICOES[d.descricao];
-    k.push(new Paragraph({ pageBreakBefore: true, spacing: { after: 40 },
-      children: [new TextRun({ text: '6. DESCRIÇÃO CIRÚRGICA — ' + (d.nome || ''), bold: true, font: 'Calibri', size: 23 })] }));
-    k.push(new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ font: 'Calibri', size: 18, italics: true, color: mod.rascunho ? 'C00000' : '595959',
-      text: (mod.rascunho ? 'RASCUNHO escrito pelo assistente, ainda sem aprovação do médico. ' : 'Modelo: ' + mod.rotulo + '. ') +
-        'Conferir tudo e completar ou apagar o que está entre colchetes [ ] antes de colar no prontuário.' })] }));
-    var cab = [
-      'DATA: ' + dataCir,
-      'CIRURGIA: ' + procTxt.toUpperCase(),
-      'DIAGNÓSTICO: ' + (d.diagnostico || '').toUpperCase() + (lado ? ' — LADO ' + (/^e/i.test(lado) ? 'ESQUERDO' : 'DIREITO') : '') + (d.cid ? ' — CID ' + d.cid : '')
-    ];
-    cab.concat([''], ds, ['', 'POI – ' + procTxt.toUpperCase(), '[PROCEDIMENTO SEM INTERCORRÊNCIAS]', 'AO URPA']).forEach(function (s) {
-      k.push(P(s ? [{ t: s }] : [{ t: '' }], { after: 0 }));
+  // 6) receita
+  k.push(BL(6, 'RECEITA', rx.folhas.length + ' receituário' + (rx.folhas.length === 1 ? '' : 's') + ' de controle especial, 2 vias'));
+  var n = 0;
+  rx.folhas.forEach(function (f, j) {
+    if (j) k.push(L('----------------------------------------------------------------'));
+    var va = null;
+    f.meds.forEach(function (m) {
+      if (m.via !== va) { va = m.via; k.push(L(VIAS[va] || 'USO ORAL', { b: true })); }
+      n++;
+      k.push(L(') ' + m.nome + ' ' + new Array(Math.max(4, 60 - m.nome.length - m.qtd.length)).join('-') + ' ' + m.qtd));
+      [m.pos].concat(m.extra ? [m.extra] : [], m.linhas || []).forEach(function (s) { k.push(I(s)); });
     });
-  }
+    if (f.nota) k.push(L('Atenção: ' + f.nota));
+  });
+  if (!n) k.push(L('[Sem medicações prescritas]'));
+
+  // 7) atestado
+  k.push(BL(7, 'ATESTADO', 'entregue'));
+  k.push(L('Afastamento do trabalho por ' + pad2(dias) + ' (' + porExtenso(dias) + ') dia' + (dias === 1 ? '' : 's') + ', a partir de ' + dataCir + (d.cid ? '. CID ' + d.cid : '') + '.'));
+
+  k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { before: 300, after: 0, size: 20 }));
 
   return {
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 1000, right: 1000, header: 400, footer: 400 } } },
@@ -2007,7 +2157,8 @@ function buildResumo(D, lista) {
 
 if (typeof module !== 'undefined') module.exports = { buildPacote: buildPacote, buildDoc: buildDoc, PROCEDIMENTOS: PROCEDIMENTOS, HOSPITAIS: HOSPITAIS, porExtenso: porExtenso, dataRetorno: dataRetorno, evitarRetorno: evitarRetorno, ausente: ausente, dataPontos: dataPontos, diaSemana: diaSemana,
   retornoProximo: retornoProximo, TIPOS: TIPOS, regraBN: regraBN, datasEspeciais: datasEspeciais, pascoa: pascoa, feriado: feriado,
-  ANTIBIOTICOS: ANTIBIOTICOS, regraAtb: regraAtb, buildResumo: buildResumo, DESCRICOES: DESCRICOES, descricaoLinhas: descricaoLinhas };
+  ANTIBIOTICOS: ANTIBIOTICOS, regraAtb: regraAtb, MEDICAMENTOS: MEDICAMENTOS, VIAS: VIAS, RECEITAS: RECEITAS, MED_PADRAO: MED_PADRAO,
+  imprimivel: imprimivel, prescricoes: prescricoes, buildResumo: buildResumo, DESCRICOES: DESCRICOES, descricaoLinhas: descricaoLinhas };
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/docx@9.8.1/dist/index.iife.js"></script>
@@ -2041,6 +2192,7 @@ S.lista = Array.isArray(S.lista) ? S.lista : [];
 S.lista.forEach(p => { if (p.exp !== 'sim') p.exp = 'nao';
   if (!ANTIBIOTICOS[p.atb]) p.atb = p.cefa === 'sim' ? 'cefalexina' : p.cefa === 'nao' ? 'nao' : regraAtb(p.anest); delete p.cefa;
   if (p.tvp == null) p.tvp = (PROCEDIMENTOS[p.proc] || {}).tvp || 0;
+  medPadrao(p);
   if (!TIPOS[p.tipo]) p.tipo = 'sus'; if (p.nasc == null) p.nasc = '';
   if (p.desc == null || (p.desc && !DESCRICOES[p.desc])) p.desc = (PROCEDIMENTOS[p.proc] || {}).desc || '';
   if ((p.lado !== 'd' && p.lado !== 'e' || (p.proc === 'gatilho' && !p.dedo)) && (PROCEDIMENTOS[p.proc] || {}).texto) p.ptxt = textoProc(p);
@@ -2060,6 +2212,21 @@ function aplicaPreset(p) {
   p.mov = pr.mov; p.fisio = pr.fisio.join('\n'); p.ses = pr.ses || 10; p.ini = pr.ini != null ? pr.ini : 14; p.tvp = pr.tvp || 0;
   p.desc = pr.desc || '';
 }
+// Remédios do paciente (banco MEDICAMENTOS no core): opioide, analgésico, anti-inflamatório e outras medicações
+function medPadrao(p) {
+  if (p.opi == null) p.opi = MED_PADRAO.opi; if (p.ana == null) p.ana = MED_PADRAO.ana; if (p.aine == null) p.aine = MED_PADRAO.aine;
+  if (!Array.isArray(p.extras)) p.extras = [];
+}
+// Opções de um campo: os remédios do banco daquele tipo; os que exigem notificação (talão A/B) aparecem desabilitados
+function medOpts(v, slot) {
+  const ks = Object.keys(MEDICAMENTOS).filter(k => slot ? MEDICAMENTOS[k].slot === slot : true);
+  const o = k => { const m = MEDICAMENTOS[k]; const ok = imprimivel(k);
+    return '<option value="' + k + '"' + (k === v ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + esc(m.nome + (ok ? '' : ' — exige talão ' + m.receita + ', não sai no app') + (m.proposta ? ' (proposta)' : '')) + '</option>'; };
+  if (slot) return '<option value="nao"' + (v === 'nao' ? ' selected' : '') + '>Nenhum</option>' + ks.map(o).join('');
+  const g = {}; ks.forEach(k => { const c = MEDICAMENTOS[k].classe; (g[c] = g[c] || []).push(k); });
+  return '<option value="">Adicionar remédio…</option>' + Object.keys(g).map(c => '<optgroup label="' + esc(c) + '">' + g[c].map(o).join('') + '</optgroup>').join('');
+}
+function curtoMed(k) { const m = MEDICAMENTOS[k]; return m ? (m.curto || m.nome.split(' (')[0]) : ''; }
 // Regra do Dr. Leonardo (regraAtb no core): cefalexina com anestesia local, nenhum com anestesista, moxifloxacino na fratura exposta
 const temExposta = p => (PROCEDIMENTOS[p.proc] || {}).grupo === 'Fraturas' || p.proc === 'outro';
 function recalcRet(p) {
@@ -2079,9 +2246,15 @@ function novo(o) {
   o = o || {};
   const p = { id: 'p' + (seq++), nome: o.nome || '', end: '', tipo: TIPOS[o.tipo] ? o.tipo : 'sus', nasc: '', hosp: o.hosp || S.hosp, data: o.data || S.data,
     proc: PROCEDIMENTOS[o.proc] ? o.proc : 'gatilho', lado: o.lado === 'e' ? 'e' : o.lado === '' ? '' : 'd', dedo: o.dedo === '' ? '' : (o.dedo || '3º dedo'), orig: o.orig || '' };
-  aplicaPreset(p);
+  aplicaPreset(p); medPadrao(p);
   if (o.anest === 'local' || o.anest === 'anestesista') { p.anest = o.anest; p.atb = regraAtb(p.anest); }
   if (p.proc === 'outro' && o.orig) p.ptxt = o.orig;
+  // "Outro" vindo do mapa: texto, diagnóstico e CID sugeridos pela leitura do mapa (ficam em amarelo até ele conferir)
+  if (p.proc === 'outro') {
+    if (o.ptxt) p.ptxt = o.ptxt;
+    if (o.diag) p.diag = o.diag;
+    if (o.cid) { p.cid = o.cid; p.cidSug = true; }
+  }
   recalcRet(p);
   return p;
 }
@@ -2125,6 +2298,8 @@ function resumo(p) {
     ' · ' + CURTO[p.hosp] + ' · ' + br(p.data) + ' · ' + (p.anest === 'local' ? 'anestesia local' : 'com anestesista') + (p.exp === 'sim' && temExposta(p) ? ' · fratura exposta' : '') +
     (ANTIBIOTICOS[p.atb] && ANTIBIOTICOS[p.atb].med ? ' · ' + ANTIBIOTICOS[p.atb].rotulo.split(' — ')[0] : ' · sem antibiótico') +
     (parseInt(p.tvp, 10) > 0 ? ' · rivaroxabana ' + parseInt(p.tvp, 10) + ' dias' : '') +
+    ' · ' + ([p.opi, p.ana, p.aine].filter(k => k && k !== 'nao').map(curtoMed).join(' + ') || 'sem analgésicos') +
+    ((p.extras || []).length ? ' + ' + p.extras.map(x => curtoMed(x.k)).join(' + ') : '') +
     (p.ret ? ' · retorno ' + br(p.ret) : '');
 }
 function corpo(p) {
@@ -2149,6 +2324,10 @@ function corpo(p) {
     (temExposta(p) ? f('exp', 'Fratura exposta', s('exp', sel(p.exp, [['nao', 'Não'], ['sim', 'Sim — moxifloxacino']]))) : '') +
     f('atb', 'Antibiótico', s('atb', sel(p.atb, Object.keys(ANTIBIOTICOS).map(k => [k, ANTIBIOTICOS[k].rotulo])))) +
     f('tvp', 'Rivaroxabana 10 mg — dias (0 = não prescrever)', i('tvp', 'number', ' min="0" max="90" inputmode="numeric"')) +
+    f('opi', 'Opioide (receita com a rivaroxabana)', s('opi', medOpts(p.opi, 'opi'))) +
+    f('ana', 'Analgésico', s('ana', medOpts(p.ana, 'ana'))) +
+    f('aine', 'Anti-inflamatório', s('aine', medOpts(p.aine, 'aine'))) +
+    f('extras', 'Outras medicações (receita à parte; quantidade e posologia editáveis)', extrasHTML(p), 'full') +
     f('ptxt', 'Procedimento realizado (atestado, orientações, fisio)', t('ptxt', 2), 'full') +
     f('desc', 'Descrição cirúrgica no resumo de alta (modelo)', s('desc', descOpts(p.desc)), 'full') +
     f('diag', 'Diagnóstico', i('diag')) + f('cid', 'CID', i('cid')) +
@@ -2159,6 +2338,16 @@ function corpo(p) {
     f('ini', 'Iniciar fisioterapia em (dias)', i('ini', 'number', ' min="0" max="90" inputmode="numeric"')) +
     f('ses', 'Número de sessões', i('ses', 'number', ' min="1" max="60" inputmode="numeric"')) +
     '</div><div class="row" style="margin-top:14px;justify-content:space-between"><button type="button" class="btn" data-a="dl">Baixar o pacote deste paciente</button><button type="button" class="lnk" data-a="rm">Remover paciente</button></div>';
+}
+function extrasHTML(p) {
+  return '<div class="extras">' + (p.extras || []).map((x, j) => {
+    const m = MEDICAMENTOS[x.k] || {};
+    return '<div class="ex"><div class="exn"><b>' + esc(m.nome || x.nome || '') + '</b> <small>' + esc((VIAS[m.via] || '').toLowerCase() + ' · ' + (RECEITAS[m.receita] || '')) +
+      (m.proposta ? ' · posologia proposta, conferir' : '') + '</small></div>' +
+      '<div class="g"><div><label for="' + p.id + 'xq' + j + '">Quantidade</label><input id="' + p.id + 'xq' + j + '" data-x="' + j + '" data-xf="qtd" value="' + esc(x.qtd) + '"></div>' +
+      '<div class="full"><label for="' + p.id + 'xp' + j + '">Posologia</label><textarea id="' + p.id + 'xp' + j + '" data-x="' + j + '" data-xf="pos" rows="2">' + esc(x.pos) + '</textarea></div></div>' +
+      '<button type="button" class="lnk" data-a="rmx" data-i="' + j + '">Tirar este remédio</button></div>';
+  }).join('') + '<select id="' + p.id + 'extras" data-addmed="1" aria-label="Adicionar remédio">' + medOpts('', null) + '</select></div>';
 }
 // Escolha rápida, no próprio cartão, do lado e do dedo que não vieram no mapa (um toque, sem abrir Editar)
 function rapidos(p) {
@@ -2206,14 +2395,27 @@ $('lista').addEventListener('click', e => {
   const card = b.closest('.card'); const p = byId(card.dataset.id); if (!p) return;
   const a = b.dataset.a;
   if (a === 'lado' || a === 'dedo') { p[a] = b.dataset.v; p.ptxt = textoProc(p); redesenhaCard(p); salvar(); return; }
+  if (a === 'rmx') { p.extras.splice(+b.dataset.i, 1); redesenhaCard(p, 'extras'); salvar(); return; }
   if (a === 'tog') { p.open = !p.open; redesenhaCard(p); salvar(); }
   else if (a === 'rm') remover(p);
   else if (a === 'dl') baixar([p], b);
 });
 $('lista').addEventListener('input', e => {
+  const cd = e.target.closest('.card'); const pp = cd && byId(cd.dataset.id);
+  // outras medicações: adicionar (com o texto do banco) e editar quantidade/posologia
+  if (pp && e.target.dataset.addmed) {
+    const k = e.target.value; const m = MEDICAMENTOS[k];
+    if (m && imprimivel(k)) { pp.extras.push({ k, qtd: m.qtd, pos: m.pos }); redesenhaCard(pp, 'extras'); salvar(); }
+    return;
+  }
+  if (pp && e.target.dataset.x != null) {
+    const x = pp.extras[+e.target.dataset.x]; if (x) { x[e.target.dataset.xf] = e.target.value; atualizaTopo(pp); salvar(); }
+    return;
+  }
   const f = e.target.dataset.f; if (!f) return;
   const p = byId(e.target.closest('.card').dataset.id); if (!p) return;
   p[f] = e.target.value;
+  if (f === 'cid' || f === 'diag') p.cidSug = false;
   if (f === 'lado' || f === 'dedo') p.ptxt = textoProc(p);
   if (f === 'proc') aplicaPreset(p);
   if (f === 'hosp' || f === 'data' || f === 'tipo') recalcRet(p);
@@ -2247,6 +2449,18 @@ $('limpar').addEventListener('click', () => {
   if (!limparArmado) { limparArmado = true; $('limpar').textContent = 'Toque de novo para limpar'; setTimeout(() => { limparArmado = false; $('limpar').textContent = 'Limpar lista'; }, 4000); return; }
   limparArmado = false; $('limpar').textContent = 'Limpar lista'; S.lista = []; renderLista(); salvar(); msg('');
 });
+
+// ---------- banco de remédios (só leitura) ----------
+function renderMedDb() {
+  const g = {}; Object.keys(MEDICAMENTOS).forEach(k => { const c = MEDICAMENTOS[k].classe; (g[c] = g[c] || []).push(k); });
+  const atb = Object.keys(ANTIBIOTICOS).filter(k => ANTIBIOTICOS[k].med);
+  const linha = (m, rec, prop) => '<div class="md"><b>' + esc(m.nome) + '</b> — ' + esc(m.qtd) +
+    '<span class="tag' + (rec === 'especial' ? ' ce' : rec === 'A' || rec === 'B' ? ' no' : '') + '">' + esc(RECEITAS[rec] || rec) + '</span>' +
+    (prop ? '<span class="tag">proposta, conferir</span>' : '') + '<small>' + esc((VIAS[m.via] || 'USO ORAL').toLowerCase() + ' · ' + m.pos + (m.extra ? ' ' + m.extra : '')) + '</small></div>';
+  $('medDb').innerHTML = '<div class="cl">Antibióticos</div>' + atb.map(k => linha(ANTIBIOTICOS[k].med, 'antimicrobiano', false)).join('') +
+    Object.keys(g).map(c => '<div class="cl">' + esc(c) + '</div>' + g[c].map(k => linha(MEDICAMENTOS[k], MEDICAMENTOS[k].receita, MEDICAMENTOS[k].proposta)).join('')).join('');
+  $('medDbSum').textContent = 'Ver a lista (' + (atb.length + Object.keys(MEDICAMENTOS).length) + ' remédios)';
+}
 
 // ---------- ausências ----------
 function renderAus() {
@@ -2323,11 +2537,14 @@ function dadosDoc(p) {
     dedo: p.proc === 'gatilho' ? p.dedo : '', descricao: DESCRICOES[p.desc] ? p.desc : '',
     diagnostico: (p.diag || '').trim(), cid: (p.cid || '').trim(), dias: p.dias, anestesia: p.anest, antibiotico: ANTIBIOTICOS[p.atb] ? p.atb : 'nao', exposta: p.exp === 'sim' && temExposta(p),
     movimentacao: (p.mov || '').trim(), fisio: String(p.fisio || '').split('\n'), sessoes: parseInt(p.ses, 10) || 10,
-    fisioIni: parseInt(p.ini, 10) >= 0 ? parseInt(p.ini, 10) : 14, tvpDias: parseInt(p.tvp, 10) || 0, retorno: p.ret, retornoHora: p.retH };
+    fisioIni: parseInt(p.ini, 10) >= 0 ? parseInt(p.ini, 10) : 14, tvpDias: parseInt(p.tvp, 10) || 0, retorno: p.ret, retornoHora: p.retH,
+    proc: p.proc, opioide: p.opi || 'nao', analgesico: p.ana || 'nao', aine: p.aine || 'nao',
+    extras: (p.extras || []).map(x => { const m = MEDICAMENTOS[x.k] || {}; return { k: x.k, nome: m.nome || x.nome || '', via: m.via || 'oral', qtd: (x.qtd || '').trim(), pos: (x.pos || '').trim() }; }) };
 }
 // Avaliação de cada paciente: r = revisar antes de imprimir (bloqueia o download); a = falta, mas pode imprimir
 const ROT = { nome: 'nome', data: 'data da cirurgia', lado: 'lado', dedo: 'dedo', ptxt: 'procedimento', diag: 'diagnóstico', cid: 'CID', dias: 'dias de afastamento',
-  ret: 'data do retorno', mov: 'movimentação', fisio: 'fisioterapia', end: 'endereço', retH: 'horário do retorno', desc: 'descrição cirúrgica' };
+  ret: 'data do retorno', mov: 'movimentação', fisio: 'fisioterapia', end: 'endereço', retH: 'horário do retorno', desc: 'descrição cirúrgica',
+  cidSug: 'conferir diagnóstico e CID sugeridos', extras: 'quantidade ou posologia de outra medicação' };
 const vazio = v => !String(v == null ? '' : v).trim();
 function avaliar(p) {
   const r = [], a = [];
@@ -2342,6 +2559,8 @@ function avaliar(p) {
   if (vazio(p.end)) a.push('end');
   if (p.ret && vazio(p.retH) && !regraBN(p.tipo, p.hosp)) a.push('retH');
   if (!DESCRICOES[p.desc]) a.push('desc');
+  if (p.cidSug && !vazio(p.cid)) a.push('cidSug');
+  if ((p.extras || []).some(x => vazio(x.qtd) || vazio(x.pos))) r.push('extras');
   return { r, a, cor: r.length ? 'r' : a.length ? 'a' : 'v' };
 }
 function faltas(p) { return avaliar(p).r.map(k => ROT[k]); }
@@ -2604,6 +2823,7 @@ function prompt(conteudo) {
     '"nome": nome completo do paciente, com iniciais maiúsculas (não tudo em caixa alta);\n' +
     '"procedimento": o texto do procedimento como escrito no mapa;\n' +
     '"chave": a chave que melhor corresponde ao procedimento, entre: ' + CHAVES + '. Use "outro" se nenhuma servir;\n' +
+    '"texto", "diagnostico" e "cid": só quando a chave for "outro" (senão ""): "texto" = o procedimento por extenso, em português correto e com iniciais minúsculas, sem o lado (ex.: "Tenorrafia do tendão extensor do 2º dedo da mão"); "diagnostico" = o diagnóstico que levou à cirurgia (ex.: "Lesão de tendão extensor da mão"); "cid" = o código CID-10 mais específico para esse diagnóstico, no formato "S66.3";\n' +
     '"lado": "d" para direito, "e" para esquerdo, "" se não informado. Procure o lado em TODA a linha do paciente: no texto da cirurgia, numa coluna de lado/lateralidade e na coluna de observação. Aceite abreviações (D, DIR, DTO, E, ESQ, MSD, MSE, MID, MIE, "mão direita", "joelho esq." etc.). Bilateral ou não informado: "";\n' +
     '"observacao": o texto da coluna de observação do paciente, como escrito no mapa, ou "";\n' +
     '"dedo": só para dedo em gatilho: "polegar", "2º dedo", "3º dedo", "4º dedo" ou "5º dedo"; senão "";\n' +
@@ -2652,7 +2872,11 @@ async function importar(entrada) {
       nome: String(r.nome).trim(), tipo: tipoDoConvenio(r),
       orig: String(r.procedimento || '').trim() + (r.observacao ? ' · Obs.: ' + String(r.observacao).trim() : '') + (r.convenio ? ' · Convênio: ' + String(r.convenio).trim() : ''),
       proc: PROCEDIMENTOS[r.chave] ? r.chave : 'outro', lado: ladoDoMapa(r), dedo: DEDOS.includes(r.dedo) ? r.dedo : r.chave === 'gatilho' ? '' : '3º dedo',
-      anest: r.anestesia, data: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : '', hosp: HOSPITAIS[r.hospital] ? r.hospital : ''
+      anest: r.anestesia, data: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : '', hosp: HOSPITAIS[r.hospital] ? r.hospital : '',
+      // "outro": texto, diagnóstico e CID sugeridos (o CID só se tiver formato de CID-10)
+      ptxt: r.chave === 'outro' && r.texto ? String(r.texto).trim().replace(/^./, c => c.toUpperCase()) + (ladoDoMapa(r) ? ', lado ' + (ladoDoMapa(r) === 'e' ? 'esquerdo' : 'direito') : '') : '',
+      diag: r.chave === 'outro' ? String(r.diagnostico || '').trim() : '',
+      cid: r.chave === 'outro' && /^[A-Z]\d{2}(\.\d)?$/.test(String(r.cid || '').trim().toUpperCase()) ? String(r.cid).trim().toUpperCase() : ''
     }));
     if (!novos.length) { imp('Não encontrei pacientes ortopédicos no mapa. Confira o arquivo ou cole a lista.', true); return; }
     S.lista = S.lista.concat(novos); renderLista(); salvar();
@@ -2697,7 +2921,7 @@ $('lerTxt').addEventListener('click', () => {
   importar({ texto: t });
 });
 
-renderHosp(); renderAus(); renderCfg(); renderLista();
+renderHosp(); renderAus(); renderMedDb(); renderCfg(); renderLista();
 }
 </script>
 </body>
