@@ -235,7 +235,7 @@ var HOSPITAIS = {
   santoantonio: {
     nome: 'Hospital Santo Antônio',
     end: 'Rua Manoel Pereira, 21, Centro, CEP 88740-000',
-    cidade: 'Armazém', uf: 'SC', tel: '',
+    cidade: 'Armazém', uf: 'SC', tel: '(48) 3645-0120', // telefone informado pelo médico em 16/12/2026
     diretor: '',
     dia: 4, hora: '06:00'
   }
@@ -2180,7 +2180,9 @@ try { S = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { S = 
 S.hosp = S.hosp && HOSPITAIS[S.hosp] ? S.hosp : 'santaotilia';
 S.data = S.data || hoje();
 S.cfg = S.cfg || {};
-HK.forEach(k => { S.cfg[k] = Object.assign({}, HOSPITAIS[k], S.cfg[k] || {}); });
+HK.forEach(k => { S.cfg[k] = Object.assign({}, HOSPITAIS[k], S.cfg[k] || {});
+  // campo que ficou vazio no aparelho e agora tem valor padrão (ex.: telefone de Armazém, 16/12/2026): usa o padrão
+  ['tel', 'diretor'].forEach(f => { if (!String(S.cfg[k][f] || '').trim() && HOSPITAIS[k][f]) S.cfg[k][f] = HOSPITAIS[k][f]; }); });
 // 14/12/2026: Santa Otília passou a ter retorno às 06:00 por padrão (antes "a definir"); corrige o que já estava salvo no aparelho
 const fixSO = !S.so6h;
 if (fixSO) { S.so6h = 1; if (!S.cfg.santaotilia.hora) S.cfg.santaotilia.hora = '06:00'; }
