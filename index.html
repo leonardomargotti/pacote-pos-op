@@ -531,7 +531,7 @@ var DESCRICOES = {
     RETIRADA DE [FRAGMENTO METÁLICO COM APROXIMADAMENTE 2 MM DE DIÂMETRO]
     CURATIVOS ESTÉREIS`),
   // ---- Ombro e braço ----
-  manguito_artro: M('Ombro e braço', 'Manguito rotador — artroscopia', 'ANESTESIA', `
+  manguito_artro: M('Ombro e braço', 'Manguito rotador — artroscopia', 'ANESTESIA TRONCULAR + SEDAÇÃO COM AUXÍLIO DE ANESTESISTA', `
     PACIENTE EM DDH SOB {ANEST}
     POSICIONAMENTO EM DECÚBITO LATERAL {OPOSTO} + TRAÇÃO DO MEMBRO SUPERIOR {LADO}
     ${AA}
@@ -555,7 +555,7 @@ var DESCRICOES = {
     POSICIONAMENTO EM DDH
     IMOBILIZAÇÃO COM HEMI-JOTA
     URPA`),
-  manguito_aberto: M('Ombro e braço', 'Manguito rotador — aberto (golpe de sabre)', 'ANESTESIA', `
+  manguito_aberto: M('Ombro e braço', 'Manguito rotador — aberto (golpe de sabre)', 'ANESTESIA TRONCULAR + SEDAÇÃO COM AUXÍLIO DE ANESTESISTA', `
     PACIENTE EM DDH SOB {ANEST}
     POSICIONAMENTO EM CADEIRA DE PRAIA
     ${AA}
@@ -1399,13 +1399,44 @@ Object.keys(DESC_PADRAO).forEach(function (k) { PROCEDIMENTOS[k].desc = DESC_PAD
 // Monta as linhas do modelo para um paciente
 function descricaoLinhas(d) {
   var m = DESCRICOES[d.descricao]; if (!m) return null;
+  return m.linhas.map(function (s) { return marcadores(s, d, m); });
+}
+function marcadores(s, d, m) {
   var dir = !/^e/i.test(d.lado || '');
-  var an = d.anestesia === 'local' ? 'ANESTESIA LOCAL' : m.anest;
+  var an = d.anestesia === 'local' ? 'ANESTESIA LOCAL' : (m ? m.anest : 'ANESTESIA');
   var dedo = (d.dedo || '[DEDO]').toUpperCase();
-  return m.linhas.map(function (s) {
-    return s.replace(/\{ANEST\}/g, an).replace(/\{LADO\}/g, dir ? 'DIREITO' : 'ESQUERDO').replace(/\{LADA\}/g, dir ? 'DIREITA' : 'ESQUERDA')
-      .replace(/\{OPOSTO\}/g, dir ? 'ESQUERDO' : 'DIREITO').replace(/\{DEDO\}/g, dedo);
-  });
+  return s.replace(/\{ANEST\}/g, an).replace(/\{LADO\}/g, dir ? 'DIREITO' : 'ESQUERDO').replace(/\{LADA\}/g, dir ? 'DIREITA' : 'ESQUERDA')
+    .replace(/\{OPOSTO\}/g, dir ? 'ESQUERDO' : 'DIREITO').replace(/\{DEDO\}/g, dedo);
+}
+
+// Breve descrição no POI (pedido do médico em 16/12/2026): uma linha com o que foi feito, para ele se guiar na consulta de
+// retorno. É um "cardápio": ele apaga o que não fez e acrescenta o que precisar. O do manguito é o texto dele.
+var MANGUITO_BREVE = 'TENORRAFIA DE SUPRA COM USO DE ÂNCORA, TENORRAFIA DE SUB COM ETHIBOND, LESÃO IRREPARÁVEL DE SUPRA E INFRA, ' +
+  'REGULARIZAÇÃO DE OSTEÓFITOS EM CABEÇA UMERAL, ACROMIOPLASTIA E TENOTOMIA DE CABO LONGO E BURSECTOMIA';
+var BREVE = {
+  gatilho: 'LIBERAÇÃO DA POLIA A1 DO {DEDO}, [ACHADOS]',
+  carpo: 'ABERTURA DO LIGAMENTO TRANSVERSO DO CARPO E DESCOMPRESSÃO DO NERVO MEDIANO, [ACHADOS]',
+  cisto_sinovial: 'EXÉRESE DE CISTO SINOVIAL [VOLAR] DO PUNHO {LADO}, [TAMANHO / ACHADOS]',
+  radio_placa: 'REDUÇÃO CRUENTA E FIXAÇÃO COM PLACA VOLAR BLOQUEADA [DE 3 FUROS], [ACHADOS]',
+  manguito_aberto: MANGUITO_BREVE,
+  manguito_artro: 'VIDEOARTROSCOPIA: ' + MANGUITO_BREVE,
+  clavicula: 'REDUÇÃO ABERTA E FIXAÇÃO COM PLACA [DE _ FUROS] E PARAFUSOS',
+  umero_philos: 'REDUÇÃO E FIXAÇÃO COM PLACA BLOQUEADA PHILOS [DE _ FUROS]',
+  femur_dhs: 'REDUÇÃO INCRUENTA E FIXAÇÃO COM DHS [DE 3 FUROS]',
+  atq_cimentada: 'ARTROPLASTIA TOTAL CIMENTADA POR VIA POSTERIOR: [COMPONENTES E TAMANHOS]',
+  apq_bipolar: 'ARTROPLASTIA PARCIAL BIPOLAR CIMENTADA POR VIA POSTERIOR: [HASTE E CABEÇA]',
+  atj: 'ARTROPLASTIA TOTAL CIMENTADA: FEMORAL [ ], TIBIAL [ ], POLIETILENO [ ], [PATELA]',
+  menisco: 'MENISCECTOMIA PARCIAL [MEDIAL], [LESÕES CONDRAIS / OUTROS ACHADOS]',
+  lca_flexores: 'RECONSTRUÇÃO DO LCA COM ENXERTO DE FLEXORES [QUÁDRUPLO, 8 MM], FIXAÇÃO [FEMORAL / TIBIAL], [MENISCOS / CARTILAGEM]',
+  tornozelo_bimaleolar: 'PLACA 1/3 TUBULAR [DE 7 FUROS] NA FÍBULA E [2] PARAFUSOS CANULADOS NO MALÉOLO MEDIAL',
+  halux: 'LIBERAÇÃO LATERAL, EXOSTECTOMIA E CAPSULORRAFIA MEDIAL, [ACHADOS]',
+  desbridamento_fk: 'DESBRIDAMENTO E RETIRADA DE [2] FIOS DE KIRSCHNER, [SINAIS DE INFECÇÃO / ACHADOS]'
+};
+function breveLinha(d) {
+  var m = DESCRICOES[d.descricao];
+  if (!m) return '[BREVE DESCRIÇÃO DO QUE FOI FEITO E ACHADOS]';
+  var b = BREVE[d.descricao] || (m.rotulo.split(' — ').slice(1).join(' — ') || m.rotulo).toUpperCase() + ', [ACHADOS / O QUE MAIS FOI FEITO]';
+  return marcadores(b, d, m);
 }
 
 var DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
@@ -2066,7 +2097,8 @@ function secaoResumo(D, d) {
   // 2) POI (depois da cirurgia)
   k.push(BL(2, 'POI — EVOLUÇÃO PÓS-OPERATÓRIA', 'colar depois da cirurgia'));
   k.push(L(dataCir + ' -', { after: 120 }));
-  k.push(L('POI - ' + UP(procTxt) + ' COM ' + anest + (d.exposta ? ' (FRATURA EXPOSTA)' : '')));
+  k.push(L('POI - ' + UP(procTxt) + ' COM ' + UP(anest) + (d.exposta ? ' (FRATURA EXPOSTA)' : ''), { after: 120 }));
+  k.push(L(breveLinha(d), { after: 120 }));
   k.push(I('PROCEDIMENTO SEM INTERCORRÊNCIAS'));
   k.push(L('AO URPA', { after: 120 }));
   k.push(L('ORIENTAÇÕES DE ALTA'));
