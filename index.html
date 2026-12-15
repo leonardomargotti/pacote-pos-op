@@ -1534,7 +1534,14 @@ var ANTIBIOTICOS = {
   bactrim: { rotulo: 'Bactrim F — 8/8 h, 7 dias', med: { nome: 'Bactrim® F (sulfametoxazol + trimetoprima)', qtd: '2 caixas',
     pos: 'Tomar 1 comprimido de 8/8 horas por 7 dias.' } },
   moxifloxacino: { rotulo: 'Moxifloxacino 400 mg — 1x/dia, 21 dias (fratura exposta)', med: { nome: 'Moxifloxacino 400 mg', qtd: '21 cps',
-    pos: 'Tomar 1 comprimido ao dia por 21 dias.' } }
+    pos: 'Tomar 1 comprimido ao dia por 21 dias.' } },
+  // 16/12/2026, tratamentos longos da lista "Cópia de MEDICAMENTOS.docx" do médico
+  cefalexina14: { rotulo: 'Cefalexina 500 mg — 6/6 h, 14 dias', med: { nome: 'Cefalexina 500 mg', qtd: '1 caixa',
+    pos: 'Tomar 1 comprimido de 6/6 horas por 14 dias.', extra: 'Não esquecer. Não atrasar. Não parar antes.' } },
+  bactrim14: { rotulo: 'Bactrim F — 12/12 h, 14 dias', med: { nome: 'Bactrim® F (sulfametoxazol + trimetoprima)', qtd: '2 caixas',
+    pos: 'Tomar 1 comprimido de 12/12 horas por 14 dias.', extra: 'Não esquecer. Não atrasar. Não parar antes.' } },
+  amoxclav30: { rotulo: 'Amoxicilina + clavulanato 500/125 mg — 8/8 h, 30 dias', med: { nome: 'Amoxicilina 500 mg + clavulanato de potássio 125 mg', qtd: '3 caixas',
+    pos: 'Tomar 1 comprimido de 8/8 horas por 30 dias.', extra: 'Não esquecer. Não atrasar. Não parar antes.' } }
 };
 // ===================== BANCO DE MEDICAMENTOS (16/12/2026) =====================
 // Texto dos remédios que o médico mais usa (MEDICAMENTOS + FISIO.txt e planos cirúrgicos dele); "proposta" = sugerido pelo
@@ -1548,13 +1555,36 @@ var MEDICAMENTOS = {
   // ---- analgésicos simples ----
   sonridor: { slot: 'ana', classe: 'Analgésico', nome: 'Sonridor 500 mg efervescente', curto: 'Sonridor', qtd: '20 cps', via: 'oral', receita: 'simples', par: true,
     pos: 'Tomar 1 comprimido de 6/6 horas por 5 dias e, após, se dor.' },
+  // 16/12/2026: Novalgina por 5 dias, conforme a lista "Cópia de MEDICAMENTOS.docx" do médico (a lista .txt anterior dizia 3)
   novalgina: { slot: 'ana', classe: 'Analgésico', nome: 'Novalgina (dipirona) 1 g efervescente', curto: 'Novalgina', qtd: '20 cps', via: 'oral', receita: 'simples',
-    pos: 'Tomar 1 comprimido de 6/6 horas por 3 dias e, após, se dor.' },
+    pos: 'Tomar 1 comprimido de 6/6 horas por 5 dias e, após, se dor.' },
+  dipirona500: { slot: 'ana', classe: 'Analgésico', nome: 'Dipirona 500 mg', curto: 'Dipirona', qtd: '40 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 2 comprimidos de 6/6 horas por 2 dias e, após, se dor.' },
+  dipirona_gotas: { slot: 'ana', classe: 'Analgésico', nome: 'Dipirona gotas 500 mg/mL (25 mg/gota)', curto: 'Dipirona gotas', qtd: '1 frasco', via: 'oral', receita: 'simples',
+    pos: 'Tomar 20 gotas de 6/6 horas por 2 dias e, após, se dor ou febre.' },
   // ---- anti-inflamatórios ----
   ecoxe: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Ecoxe (etoricoxibe) 90 mg', curto: 'Ecoxe', qtd: '2 caixas', via: 'oral', receita: 'simples',
     pos: 'Tomar 1 comprimido ao dia por 7 dias e, após, se dor.' },
   bicerto: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Bicerto (cetoprofeno) 150 mg', curto: 'Bicerto', qtd: '10 cps', via: 'oral', receita: 'simples',
     pos: 'Tomar 1 comprimido de 12/12 horas por 5 dias.' },
+  celecoxibe: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Celecoxibe 200 mg', curto: 'Celecoxibe', qtd: '60 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido de 12/12 horas por 30 dias.' },
+  nimesulida: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Nimesulida 100 mg', op: '5 dias', curto: 'Nimesulida', qtd: '10 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido de 12/12 horas por 5 dias.' },
+  nimesulida_sedor: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Nimesulida 100 mg', op: 'se dor', curto: 'Nimesulida', qtd: '20 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido de 12/12 horas se dor.' },
+  loxonin: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Loxonin (loxoprofeno) 60 mg', curto: 'Loxonin', qtd: '1 caixa', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido de 8/8 horas por 5 dias.' },
+  bexai: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Bexai (diclofenaco) 35 mg', curto: 'Bexai', qtd: '60 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido de 12/12 horas por 30 dias.' },
+  cetorolaco12: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Toragesic®, Tormiv®, Cetrolac SL® ou Voric® sublingual (cetorolaco de trometamol)', op: '12/12 h',
+    curto: 'Cetorolaco', qtd: '1 caixa', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido sublingual de 12/12 horas por 7 dias e, após, se dor forte.' },
+  cetorolaco8: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Toragesic®, Tormiv®, Cetrolac SL® ou Voric® sublingual (cetorolaco de trometamol)', op: '8/8 h',
+    curto: 'Cetorolaco', qtd: '1 caixa', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido sublingual de 8/8 horas por 7 dias e, após, se dor forte.' },
+  ibuprofeno_gotas: { slot: 'aine', classe: 'Anti-inflamatório', nome: 'Ibuprofeno gotas 50 mg/mL', curto: 'Ibuprofeno', qtd: '1 frasco', via: 'oral', receita: 'simples',
+    pos: 'Tomar 20 gotas de 6/6 horas por 2 dias e, após, se dor ou febre.' },
   // ---- opioides ----
   paco: { slot: 'opi', classe: 'Opioide', nome: 'PACO (paracetamol + fosfato de codeína)', curto: 'PACO', qtd: '1 caixa', via: 'oral', receita: 'especial', par: true,
     pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' },
@@ -1562,26 +1592,51 @@ var MEDICAMENTOS = {
     pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' },
   tramadol: { slot: 'opi', classe: 'Opioide', nome: 'Tramadol 50 mg', curto: 'Tramadol', qtd: '2 caixas', via: 'oral', receita: 'especial',
     pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' },
-  oxypynal: { slot: 'opi', classe: 'Opioide', nome: 'Oxypynal (oxicodona) 10 mg', curto: 'Oxypynal', qtd: '2 caixas', via: 'oral', receita: 'A',
-    pos: 'Tomar 1 comprimido ao dia por 30 dias e, após, se dor.' },
+  trolpar: { slot: 'opi', classe: 'Opioide', nome: 'Trolpar (tramadol + paracetamol)', curto: 'Trolpar', qtd: '2 caixas', via: 'oral', receita: 'especial', par: true,
+    pos: 'Tomar 1 comprimido de 6/6 horas se dor forte.' },
+  oxypynal: { slot: 'opi', classe: 'Opioide', nome: 'Oxypynal (oxicodona) 10 mg', curto: 'Oxypynal', qtd: '3 caixas', via: 'oral', receita: 'A',
+    pos: 'Tomar 1 comprimido ao dia se dor forte.' },
   // ---- outras medicações (folha própria) ----
   musculare: { classe: 'Relaxante muscular', nome: 'Musculare (ciclobenzaprina) 10 mg', qtd: '2 caixas', via: 'oral', receita: 'simples',
     pos: 'Tomar 1 comprimido à noite por 14 dias e, após, se dor.' },
-  pregabalina: { classe: 'Dor neuropática', nome: 'Pregabalina (Mobale) 75 mg', qtd: '60 cps', via: 'oral', receita: 'especial',
+  miosan: { classe: 'Relaxante muscular', nome: 'Miosan ODT (ciclobenzaprina) 10 mg', qtd: '20 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido à noite por 20 dias.' },
+  pregabalina: { classe: 'Dor neuropática', nome: 'Pregabalina (Mobale) 75 mg', op: '1 à noite, 6 meses', qtd: '60 cps', via: 'oral', receita: 'especial',
     pos: 'Tomar 1 comprimido à noite por 6 meses.' },
+  pregabalina2: { classe: 'Dor neuropática', nome: 'Pregabalina 75 mg', op: '1 e depois 2 à noite, contínuo', qtd: '120 cps', via: 'oral', receita: 'especial',
+    pos: 'Tomar 1 comprimido à noite por 7 dias e, após, 2 comprimidos à noite. Uso contínuo.' },
   amitriptilina: { classe: 'Antidepressivo', proposta: true, nome: 'Amitriptilina 25 mg', qtd: '30 cps', via: 'oral', receita: 'especial',
     pos: 'Tomar 1 comprimido à noite por 30 dias.' },
-  duloxetina: { classe: 'Antidepressivo', proposta: true, nome: 'Duloxetina 30 mg', qtd: '30 cps', via: 'oral', receita: 'especial',
-    pos: 'Tomar 1 comprimido pela manhã por 30 dias.' },
+  // 16/12/2026: era proposta do Claude; agora com o texto do médico (Leduo)
+  duloxetina: { classe: 'Antidepressivo', nome: 'Leduo (duloxetina) 30 mg', qtd: '60 cps', via: 'oral', receita: 'especial',
+    pos: 'Tomar 1 comprimido pela manhã. Uso contínuo.' },
   omeprazol: { classe: 'Protetor gástrico', proposta: true, nome: 'Omeprazol 20 mg', qtd: '14 cps', via: 'oral', receita: 'simples',
     pos: 'Tomar 1 comprimido em jejum, 30 minutos antes do café, por 14 dias.' },
-  permese: { classe: 'Corticoide injetável', nome: 'Permese (betametasona 5 mg + 2 mg/mL) injetável', qtd: '5 caixas', via: 'im', receita: 'simples',
+  glicosamina: { classe: 'Suplemento articular', nome: 'Glicosamina + condroitina (Bolt Caps) 1500 mg + 1200 mg', qtd: '180 cps', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido ao dia por 6 meses.' },
+  motilex: { classe: 'Suplemento articular', nome: 'Motilex HA (colágeno tipo II + ácido hialurônico)', qtd: '1 caixa', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido ao dia por 6 meses.' },
+  colflex: { classe: 'Suplemento articular', nome: 'Colflex Cúrcuma', qtd: '1 caixa', via: 'oral', receita: 'simples',
+    pos: 'Tomar 1 comprimido ao dia. Uso contínuo.' },
+  permese: { classe: 'Corticoide injetável', nome: 'Permese (betametasona 5 mg + 2 mg/mL) injetável', op: '5 meses', qtd: '5 caixas', via: 'im', receita: 'simples',
     pos: 'Aplicar 1 ampola intramuscular hoje e 1 ampola a cada 30 dias por 5 meses.' },
-  dexaneurin: { classe: 'Corticoide + vitaminas B', nome: 'Dexaneurin (dexametasona + vitaminas B1, B6 e B12) injetável', qtd: '3 caixas', via: 'im', receita: 'simples',
+  permese1: { classe: 'Corticoide injetável', nome: 'Permese (betametasona 5 mg + 2 mg/mL) injetável', op: 'dose única', qtd: '1 caixa', via: 'im', receita: 'simples',
+    pos: 'Aplicar 1 ampola intramuscular.' },
+  dexaneurin: { classe: 'Corticoide + vitaminas B', nome: 'Dexaneurin (dexametasona + vitaminas B1, B6 e B12) injetável', op: '4 meses', qtd: '3 caixas', via: 'im', receita: 'simples',
     pos: 'Aplicar 1 ampola intramuscular hoje, 1 ampola em 3 dias e 1 ampola em 6 dias (esquema 1-3-6). Repetir o esquema a cada 30 dias por 4 meses.' },
+  dexaneurin2: { classe: 'Corticoide + vitaminas B', nome: 'Dexaneurin (dexametasona + vitaminas B1, B6 e B12) injetável', op: 'repetir 1 vez', qtd: '2 caixas', via: 'im', receita: 'simples',
+    pos: 'Aplicar 1 ampola intramuscular hoje, 1 ampola em 3 dias e 1 ampola em 6 dias (esquema 1-3-6). Repetir em 30 dias.' },
+  betatrinta: { classe: 'Vitaminas B', nome: 'Betatrinta (vitaminas B1, B6 e B12) injetável', qtd: '1 caixa', via: 'im', receita: 'simples',
+    pos: 'Aplicar 1 ampola intramuscular hoje.' },
   triancil: { classe: 'Corticoide injetável', nome: 'Triancil 20 mg injetável (5 ampolas de 1 mL)', qtd: '1 caixa', via: 'inj', receita: 'simples',
     pos: 'Aplicar no local indicado, em ambiente ambulatorial.' },
-  rifocina: { classe: 'Antibiótico tópico', nome: 'Rifocina spray (rifamicina)', qtd: '1 tubo', via: 'ext', receita: 'simples',
+  rifocina: { classe: 'Curativo / uso tópico', nome: 'Rifocina spray (rifamicina)', qtd: '1 tubo', via: 'ext', receita: 'simples',
+    pos: 'Aplicar no local indicado a cada troca de curativo.' },
+  dermazine: { classe: 'Curativo / uso tópico', nome: 'Dermazine (sulfadiazina de prata 1%)', qtd: '1 caixa', via: 'ext', receita: 'simples',
+    pos: 'Aplicar no local indicado a cada 6 horas ou a cada troca de curativo.' },
+  dersani: { classe: 'Curativo / uso tópico', nome: 'Loção oleosa Dersani', qtd: '1 frasco', via: 'ext', receita: 'simples',
+    pos: 'Aplicar no local indicado a cada troca de curativo.' },
+  colagenase: { classe: 'Curativo / uso tópico', nome: 'Pomada de colagenase', qtd: '1 tubo', via: 'ext', receita: 'simples',
     pos: 'Aplicar no local indicado a cada troca de curativo.' },
   venvanse: { classe: 'Psicoestimulante', nome: 'Venvanse (lisdexanfetamina) 30 mg', qtd: '60 cps', via: 'oral', receita: 'A',
     pos: 'Tomar 1 comprimido pela manhã.' }
@@ -1699,8 +1754,9 @@ function prescricoes(d) {
   // o mesmo da receita mais cheia (PACO + rivaroxabana), medida no Word
   var atual = [], peso = 0, via0 = null;
   ex.forEach(function (m) {
-    var w = 1 + Math.ceil(m.pos.length / 78) + (m.via !== via0 ? 1 : 0);
-    if (atual.length && (peso + w > 9 || atual.length === 3)) { folhas.push({ tipo: 'outros', meds: atual }); atual = []; peso = 0; via0 = null; w = 2 + Math.ceil(m.pos.length / 78); }
+    var nl = (m.nome || '').length + (m.qtd || '').length > 75 ? 2 : 1; // nome comprido (ex.: cetorolaco) quebra em 2 linhas
+    var w = nl + Math.ceil(m.pos.length / 78) + (m.via !== via0 ? 1 : 0);
+    if (atual.length && (peso + w > 9 || atual.length === 3)) { folhas.push({ tipo: 'outros', meds: atual }); atual = []; peso = 0; via0 = null; w = nl + 1 + Math.ceil(m.pos.length / 78); }
     atual.push(m); peso += w; via0 = m.via;
   });
   if (atual.length) folhas.push({ tipo: 'outros', meds: atual });
@@ -2255,7 +2311,7 @@ function medPadrao(p) {
 function medOpts(v, slot) {
   const ks = Object.keys(MEDICAMENTOS).filter(k => slot ? MEDICAMENTOS[k].slot === slot : true);
   const o = k => { const m = MEDICAMENTOS[k]; const ok = imprimivel(k);
-    return '<option value="' + k + '"' + (k === v ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + esc(m.nome + (ok ? '' : ' — exige talão ' + m.receita + ', não sai no app') + (m.proposta ? ' (proposta)' : '')) + '</option>'; };
+    return '<option value="' + k + '"' + (k === v ? ' selected' : '') + (ok ? '' : ' disabled') + '>' + esc(m.nome + (m.op ? ' — ' + m.op : '') + (ok ? '' : ' — exige talão ' + m.receita + ', não sai no app') + (m.proposta ? ' (proposta)' : '')) + '</option>'; };
   if (slot) return '<option value="nao"' + (v === 'nao' ? ' selected' : '') + '>Nenhum</option>' + ks.map(o).join('');
   const g = {}; ks.forEach(k => { const c = MEDICAMENTOS[k].classe; (g[c] = g[c] || []).push(k); });
   return '<option value="">Adicionar remédio…</option>' + Object.keys(g).map(c => '<optgroup label="' + esc(c) + '">' + g[c].map(o).join('') + '</optgroup>').join('');
