@@ -1565,7 +1565,8 @@ function secoesPaciente(D, d) {
     return new Paragraph({
       children: runs(spec, o),
       alignment: o.align || AlignmentType.LEFT,
-      spacing: { before: o.before || 0, after: o.after != null ? o.after : 80, line: o.line || 276 },
+      spacing: o.exato ? { before: 0, after: 0, line: o.exato, lineRule: D.LineRuleType.EXACT }
+        : { before: o.before || 0, after: o.after != null ? o.after : 80, line: o.line || 276 },
       indent: o.indent, tabStops: o.tabs, keepNext: o.keepNext,
       numbering: o.bullet ? { reference: 'bol', level: 0 } : o.bullet2 ? { reference: 'bol', level: 1 } : undefined,
       border: o.border
@@ -1595,7 +1596,13 @@ function secoesPaciente(D, d) {
   // ===================== RECEITUÁRIOS (A4 paisagem, 2 vias) =====================
   var PW = 16838, PH = 11906;               // A4 paisagem
   // Margens de 1 cm em cima e embaixo (pedido do médico; A4). 567 twips = 1 cm.
-  var RM = { top: 567, bottom: 567, left: 620, right: 620, header: 300, footer: 300 };
+  // Layout fixo (pedido do médico em 15/12/2026: as três receitas iguais, qualquer que seja o número de remédios):
+  // a folha é uma tabela de 3 linhas de altura EXATA — topo (timbre, emitente, paciente), prescrição e base
+  // (data, assinatura, comprador/fornecedor, diretor, alinhada por baixo) — que somam a altura útil de 1 cm a 1 cm.
+  // A margem de baixo do Word fica menor (RM.bottom) só para caber o parágrafo vazio obrigatório depois da tabela;
+  // o conteúdo impresso termina a 1 cm do papel. R_PRESC = espaço da receita mais cheia (PACO + rivaroxabana) + folga.
+  var R_TOPO = 3640, R_PRESC = 3340, R_BASE = 11906 - 567 - 567 - R_TOPO - R_PRESC; // 3792
+  var RM = { top: 567, bottom: 280, left: 620, right: 620, header: 250, footer: 0 };
   var USE_W = PW - RM.left - RM.right;      // 15598
   var GAP = 760;                             // coluna do picote (2 × 380)
   var VIA_W = Math.floor((USE_W - GAP) / 2); // 7419
@@ -1619,6 +1626,7 @@ function secoesPaciente(D, d) {
     });
   }
 
+  // Devolve as três faixas da via: { topo, presc, base }
   function via(rotulo, presc) {
     var k = [];
     // timbre
@@ -1639,6 +1647,7 @@ function secoesPaciente(D, d) {
       [{ t: 'Paciente: ', b: true }, { t: d.nome || '' }],
       [{ t: 'Endereço: ', b: true }, { t: d.endereco || '______________________________________________' }]
     ], IN_W, { after: 40 }));
+    k.push(P('', { exato: 20 })); // a célula precisa terminar em parágrafo; este não ocupa espaço
     // prescrição
     var pk = [];
     pk.push(P([{ t: 'USO ORAL', b: true, u: true }], { size: 22, after: 100, before: 60 }));
@@ -1654,16 +1663,11 @@ function secoesPaciente(D, d) {
       });
     });
     if (presc.nota) pk.push(P([{ t: 'Atenção: ', b: true }, { t: presc.nota, i: true }], { size: 19, after: 0, before: 40 }));
-    k.push(new Table({
-      width: { size: IN_W, type: WidthType.DXA }, columnWidths: [IN_W],
-      rows: [new TableRow({ height: { value: 1900, rule: HeightRule.ATLEAST }, children: [new TableCell({
-        width: { size: IN_W, type: WidthType.DXA }, borders: NOB,
-        margins: { left: 110, right: 110 }, children: pk })] })]
-    }));
-    // data e assinatura
-    k.push(P(localData, { size: 20, after: 0, before: 100, align: AlignmentType.RIGHT }));
-    assinatura({ size: 20, before: 150 }).forEach(function (x) { k.push(x); });
-    k.push(P('', { size: 8, after: 20 }));
+    // data e assinatura (faixa de baixo)
+    var b = [];
+    b.push(P(localData, { size: 20, after: 0, align: AlignmentType.RIGHT }));
+    assinatura({ size: 20, before: 150 }).forEach(function (x) { b.push(x); });
+    b.push(P('', { size: 8, after: 20 }));
     // comprador / fornecedor
     var half = Math.floor(IN_W / 2), half2 = IN_W - half;
     var compr = [
@@ -1682,24 +1686,33 @@ function secoesPaciente(D, d) {
       P('Data: ____/____/______', { size: 15, align: AlignmentType.CENTER, after: 0 })
     ];
     function cel(w, ch) { return new TableCell({ width: { size: w, type: WidthType.DXA }, borders: BOX('555555'), margins: { top: 50, bottom: 50, left: 90, right: 90 }, children: ch }); }
-    k.push(new Table({ width: { size: IN_W, type: WidthType.DXA }, columnWidths: [half, half2],
+    b.push(new Table({ width: { size: IN_W, type: WidthType.DXA }, columnWidths: [half, half2],
       rows: [new TableRow({ children: [cel(half, compr), cel(half2, forn)] })] }));
-    k.push(P(H.diretor || ' ', { size: 14, align: AlignmentType.CENTER, before: 50, after: 0, color: '555555' }));
-    return k;
+    b.push(P(H.diretor || ' ', { size: 14, align: AlignmentType.CENTER, before: 50, after: 0, color: '555555' }));
+    return { topo: k, presc: pk, base: b };
   }
 
   function folhaReceita(presc) {
     var g = GAP / 2;
     var dash = { style: BorderStyle.DASHED, size: 8, color: '777777' };
-    function vcell(ch) { return new TableCell({ width: { size: VIA_W, type: WidthType.DXA }, borders: NOB, margins: { left: CELL_M, right: CELL_M }, children: ch }); }
-    function gcell(b) { return new TableCell({ width: { size: g, type: WidthType.DXA }, borders: { top: NONE, bottom: NONE, left: NONE, right: b ? dash : NONE }, children: [P('', { size: 4 })] }); }
+    var v1 = via('1ª VIA — FARMÁCIA', presc), v2 = via('2ª VIA — PACIENTE', presc);
+    function vcell(ch, m, va) { return new TableCell({ width: { size: VIA_W, type: WidthType.DXA }, borders: NOB, verticalAlign: va,
+      margins: { top: 0, bottom: 0, left: CELL_M + (m || 0), right: CELL_M + (m || 0) }, children: ch }); }
+    function gcell(b) { return new TableCell({ width: { size: g, type: WidthType.DXA }, borders: { top: NONE, bottom: NONE, left: NONE, right: b ? dash : NONE }, children: [P('', { exato: 20 })] }); }
+    // Altura EXATA: a faixa nunca cresce nem encolhe, tenha a receita 1, 2 ou 3 remédios
+    function linha(h, a, b, m, va) { return new TableRow({ height: { value: h, rule: HeightRule.EXACT }, cantSplit: true,
+      children: [vcell(a, m, va), gcell(true), gcell(false), vcell(b, m, va)] }); }
     return {
       properties: { page: { size: { width: 11906, height: 16838, orientation: PageOrientation.LANDSCAPE }, margin: RM } },
-      headers: { default: new Header({ children: [P('', { size: 2, after: 0 })] }) },
-      footers: { default: new Footer({ children: [P('', { size: 2, after: 0 })] }) },
+      headers: { default: new Header({ children: [P('', { exato: 20 })] }) },
+      footers: { default: new Footer({ children: [P('', { exato: 20 })] }) },
       children: [new Table({
         width: { size: USE_W, type: WidthType.DXA }, columnWidths: [VIA_W, g, g, VIA_W],
-        rows: [new TableRow({ children: [vcell(via('1ª VIA — FARMÁCIA', presc)), gcell(true), gcell(false), vcell(via('2ª VIA — PACIENTE', presc))] })]
+        rows: [
+          linha(R_TOPO, v1.topo, v2.topo, 0, VerticalAlign.TOP),
+          linha(R_PRESC, v1.presc, v2.presc, 110, VerticalAlign.TOP),
+          linha(R_BASE, v1.base, v2.base, 0, VerticalAlign.BOTTOM)
+        ]
       })]
     };
   }
