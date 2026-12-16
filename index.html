@@ -2240,7 +2240,7 @@ function secaoResumo(D, d) {
 
   // O que foi entregue na alta, resumido (pedido do médico em 16/12/2026): só para documentar no sistema do hospital,
   // um bloco só, para colar sem editar. Fora de Armazém, as orientações entram numa linha curta.
-  k.push(BL(0, 'ENTREGUE NA ALTA', 'colar na alta'));
+  k.push(BL(0, 'ENTREGUE NA ALTA', ''));
   var meds = [];
   rx.folhas.forEach(function (f) { f.meds.forEach(function (m) { meds.push(m); }); });
   k.push(L('RECEITA:' + (meds.length ? '' : ' SEM MEDICAÇÕES')));
