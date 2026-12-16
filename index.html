@@ -2218,8 +2218,28 @@ function secaoResumo(D, d) {
       .forEach(function (s) { k.push(L(s)); });
   } else k.push(L('[Escolher o modelo em "Descrição cirúrgica" no app]'));
 
-  // 4) o que foi entregue na alta, resumido (pedido do médico em 16/12/2026): só para documentar no sistema do hospital,
-  // um bloco só, para colar sem editar. As orientações por escrito não entram (já foram entregues).
+  var pontos = d.dataCirurgia ? dataBR(dataPontos(d.dataCirurgia)) : '';
+  var armazem = d.hospital === 'santoantonio';
+  var retLinha = bn ? 'Retornar em ' + retTxt + ', à tarde, ' + bn.local + '.'
+    : 'Retornar em consultório em ' + retTxt + (d.retornoHora ? ' às ' + d.retornoHora.replace(':', 'h') : '') + '.';
+  // Retorno e recomendações completos: só em Armazém, onde o médico põe o resumo de alta no sistema (16/12/2026)
+  if (armazem) {
+    k.push(BL(0, 'RETORNO E RECOMENDAÇÕES', 'entregues por escrito'));
+    k.push(L('• ' + retLinha, { b: true }));
+    if (bn) k.push(I(bn.marcar));
+    k.push(L('Recomendações:', { after: 0 }));
+    ['Trocar curativos no Posto de Saúde de 2 em 2 dias.' + (pr.fios ? ' Cuidado para não puxar os fios metálicos na troca de curativos.' : ''),
+      'Avisar a unidade do PSF mais próxima de sua casa para acompanhamento com enfermeira ou médico da localidade.',
+      'Retornar à emergência hospitalar se febre, vermelhidão, secreção na ferida ou dor que não cede com as medicações.',
+      'Não molhar a ferida operatória até a retirada dos pontos.',
+      'Retirar os pontos em 14 dias' + (pontos ? ' (por volta de ' + pontos + ')' : '') + ', no posto de saúde.']
+      .concat(d.movimentacao ? [d.movimentacao] : [])
+      .concat(tipo && tipo.tel ? ['Telefone particular do médico para dúvidas: ' + TEL_PARTICULAR + '.'] : [])
+      .forEach(function (s) { k.push(L('• ' + s)); });
+  }
+
+  // O que foi entregue na alta, resumido (pedido do médico em 16/12/2026): só para documentar no sistema do hospital,
+  // um bloco só, para colar sem editar. Fora de Armazém, as orientações entram numa linha curta.
   k.push(BL(0, 'ENTREGUE NA ALTA', 'colar na alta'));
   var meds = [];
   rx.folhas.forEach(function (f) { f.meds.forEach(function (m) { meds.push(m); }); });
@@ -2228,6 +2248,9 @@ function secaoResumo(D, d) {
   var ini = fisioInicio(d), ses = d.sessoes || 10;
   k.push(L('FISIOTERAPIA: ' + pad2(ses) + ' SESSÕES, ' + (ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR.' : 'INICIAR ' + ini + ' DIAS APÓS A CIRURGIA.')));
   k.push(L('ATESTADO: ' + pad2(dias) + ' (' + UP(porExtenso(dias)) + ') DIA' + (dias === 1 ? '' : 'S') + ' DE AFASTAMENTO DO TRABALHO A PARTIR DE ' + dataCir + (d.cid ? ', CID ' + d.cid : '') + '.'));
+  if (!armazem) k.push(L('ORIENTAÇÕES POR ESCRITO: CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS' + (pr.fios ? ' (CUIDADO COM OS FIOS)' : '') +
+    ', NÃO MOLHAR A FERIDA, RETIRAR OS PONTOS EM 14 DIAS' + (pontos ? ' (' + pontos + ')' : '') +
+    ', MOVIMENTAÇÃO E CUIDADOS DO PROCEDIMENTO, EMERGÊNCIA SE FEBRE, VERMELHIDÃO, SECREÇÃO OU DOR QUE NÃO CEDE. ' + UP(retLinha)));
   k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { before: 300, after: 0, size: 20 }));
 
   return {
