@@ -2761,6 +2761,9 @@ $('goAll').addEventListener('click', () => baixar(S.lista, null));
 // Computador do hospital (site público): digita o código, baixa do ntfy.sh, decifra e gera os .docx ali mesmo.
 // No ntfy.sh gratuito, o anexo dura 3 horas.
 const SITE = 'https://leonardomargotti.github.io/pacote-pos-op/';
+// Servidores ntfy públicos (todos com anexo de 3 h). Em 16/12/2026 o ntfy.sh passou a recusar envios vindos de sites (403 "blocked");
+// por isso o envio tenta um por um e o recebimento procura em todos. Os dados vão sempre cifrados.
+const SERVIDORES = ['https://ntfy.sh', 'https://ntfy.envs.net', 'https://ntfy.adminforge.de', 'https://push.tchncs.de'];
 const NO_CLAUDE = !(window.claude && window.claude.use);
 const ALF = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // sem 0/O, 1/I
 const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => ALF[b & 31]).join('');
@@ -2847,8 +2850,15 @@ async function enviarDoLink() {
   const corpo = unb64u(h.slice(i + 1));
   xfer('<h2>Enviando para o computador…</h2><p class="msg" id="xMsg">Enviando a lista criptografada.</p>');
   try {
-    const r = await fetch('https://ntfy.sh/' + top + '?filename=pacote.bin', { method: 'PUT', body: corpo });
-    if (!r.ok) throw new Error('o serviço respondeu ' + r.status);
+    let ok = false, erro = '';
+    for (const s of SERVIDORES) { // 16/12/2026: o ntfy.sh passou a bloquear envios feitos de sites; tenta os outros em ordem
+      try {
+        const r = await fetch(s + '/' + top + '?filename=pacote.bin', { method: 'PUT', body: corpo });
+        if (r.ok) { ok = true; break; }
+        erro = 'o serviço respondeu ' + r.status;
+      } catch (e) { erro = e && e.message ? e.message : String(e); }
+    }
+    if (!ok) throw new Error(erro || 'nenhum serviço respondeu');
     history.replaceState(null, '', location.pathname + location.search); // tira a lista do endereço e do histórico
     xfer('<h2>Enviado ✓</h2><ol class="passos"><li>No computador, abra:<span class="end">leonardomargotti.github.io/<wbr>pacote-pos-op</span>' +
       '<button type="button" class="btn" data-copia>Copiar endereço</button></li>' +
@@ -2876,10 +2886,18 @@ async function receber() {
   if (c.length !== 8) { rmsg('O código tem 8 letras e números, como K7M2-Q9XP.', true); return; }
   $('xRec').disabled = true; $('xDep').innerHTML = ''; rmsg('Buscando…');
   try {
-    const r = await fetch('https://ntfy.sh/' + (await topico(c)) + '/json?poll=1&since=all');
-    if (!r.ok) throw new Error('o serviço respondeu ' + r.status);
-    const evs = (await r.text()).split('\n').filter(l => l.trim()).map(l => JSON.parse(l))
-      .filter(e => e.event === 'message' && e.attachment && /^https:\/\/ntfy\.sh\//.test(e.attachment.url));
+    const top = await topico(c);
+    let evs = [], falhas = 0, erro = '';
+    await Promise.all(SERVIDORES.map(async s => { // procura em todos os servidores e fica com o envio mais recente
+      try {
+        const r = await fetch(s + '/' + top + '/json?poll=1&since=all');
+        if (!r.ok) throw new Error('o serviço respondeu ' + r.status);
+        evs = evs.concat((await r.text()).split('\n').filter(l => l.trim()).map(l => JSON.parse(l))
+          .filter(e => e.event === 'message' && e.attachment && typeof e.attachment.url === 'string' && e.attachment.url.indexOf(s + '/file/') === 0));
+      } catch (e) { falhas++; erro = e && e.message ? e.message : String(e); }
+    }));
+    if (falhas === SERVIDORES.length) throw new Error(erro);
+    evs.sort((a, b) => a.time - b.time);
     const ev = evs[evs.length - 1];
     if (!ev || ev.attachment.expires * 1000 < Date.now()) { rmsg('Nada encontrado com este código. Confira o código, ou envie de novo pelo celular (cada envio vale 3 horas).', true); return; }
     const f = await fetch(ev.attachment.url);
