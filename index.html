@@ -2159,7 +2159,7 @@ function secaoResumo(D, d) {
     return new Paragraph({ pageBreakBefore: !!quebra, keepNext: true, spacing: { before: quebra ? 0 : 280, after: 80 },
       border: { bottom: { style: D.BorderStyle.SINGLE, size: 6, color: AZ, space: 2 } },
       children: [new TextRun({ text: '■ ' + titulo, bold: true, font: 'Calibri', size: 22, color: AZ }),
-        new TextRun({ text: dica ? '   ' + dica : '', italics: true, font: 'Calibri', size: 17, color: '7F7F7F' })] });
+        ] }); // sem dica ao lado do título (pedido do médico em 16/12/2026)
   }
   function L(t, o) { o = o || {}; return P(typeof t === 'string' ? [{ t: t, b: o.b }] : t, { after: o.after || 0, size: 21 }); }
   function I(t) { return new Paragraph({ spacing: { after: 0, line: 252 }, indent: { left: 567 },
@@ -2240,18 +2240,21 @@ function secaoResumo(D, d) {
 
   // O que foi entregue na alta, resumido (pedido do médico em 16/12/2026): só para documentar no sistema do hospital,
   // um bloco só, para colar sem editar. Fora de Armazém, as orientações entram numa linha curta.
-  k.push(BL(0, 'ENTREGUE NA ALTA', ''));
-  var meds = [];
-  rx.folhas.forEach(function (f) { f.meds.forEach(function (m) { meds.push(m); }); });
-  k.push(L('RECEITA:' + (meds.length ? '' : ' SEM MEDICAÇÕES')));
-  meds.forEach(function (m) { k.push(I(UP(m.nome + ' (' + m.qtd + ') - ' + String(m.pos || '').replace(/\.$/, '')))); });
+  // Ordem pedida pelo médico em 16/12/2026: orientações, retorno, fisioterapia, atestado, receita
+  k.push(BL(0, 'ENTREGUE NA ALTA'));
+  if (!armazem) {
+    k.push(L('ORIENTAÇÕES POR ESCRITO: CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS' + (pr.fios ? ' (CUIDADO COM OS FIOS)' : '') +
+      ', NÃO MOLHAR A FERIDA, RETIRAR OS PONTOS EM 14 DIAS' + (pontos ? ' (' + pontos + ')' : '') +
+      ', MOVIMENTAÇÃO E CUIDADOS DO PROCEDIMENTO, EMERGÊNCIA SE FEBRE, VERMELHIDÃO, SECREÇÃO OU DOR QUE NÃO CEDE.'));
+    k.push(L(UP(retLinha)));
+  }
   var ini = fisioInicio(d), ses = d.sessoes || 10;
   k.push(L('FISIOTERAPIA: ' + pad2(ses) + ' SESSÕES, ' + (ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR.' : 'INICIAR ' + ini + ' DIAS APÓS A CIRURGIA.')));
   k.push(L('ATESTADO: ' + pad2(dias) + ' (' + UP(porExtenso(dias)) + ') DIA' + (dias === 1 ? '' : 'S') + ' DE AFASTAMENTO DO TRABALHO A PARTIR DE ' + dataCir + (d.cid ? ', CID ' + d.cid : '') + '.'));
-  if (!armazem) k.push(L('ORIENTAÇÕES POR ESCRITO: CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS' + (pr.fios ? ' (CUIDADO COM OS FIOS)' : '') +
-    ', NÃO MOLHAR A FERIDA, RETIRAR OS PONTOS EM 14 DIAS' + (pontos ? ' (' + pontos + ')' : '') +
-    ', MOVIMENTAÇÃO E CUIDADOS DO PROCEDIMENTO, EMERGÊNCIA SE FEBRE, VERMELHIDÃO, SECREÇÃO OU DOR QUE NÃO CEDE. ' + UP(retLinha)));
-  k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { before: 300, after: 0, size: 20 }));
+  var meds = [];
+  rx.folhas.forEach(function (f) { f.meds.forEach(function (m) { meds.push(m); }); });
+  k.push(L('RECEITA:' + (meds.length ? '' : ' SEM MEDICAÇÕES')));
+  meds.forEach(function (m) { k.push(I(UP(m.nome + ' (' + m.qtd + ') - ' + String(m.pos || '').replace(/\.$/, '')))); });  k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { before: 300, after: 0, size: 20 }));
 
   return {
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 1000, right: 1000, header: 400, footer: 400 } } },
