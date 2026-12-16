@@ -358,9 +358,20 @@ var PROCEDIMENTOS = {
     grupo: 'Tornozelo e pé', rotulo: 'Hálux valgo',
     texto: 'Correção cirúrgica de hálux valgo, pé {lado}', gen: 'm',
     diag: 'Hálux valgo', cid: 'M20.1', dias: 90, anestesia: 'anestesista',
+    atb: 'cefalexina', fios: true, // 16/12/2026, pedido do médico: com antibiótico mesmo com raqui; aviso dos fios no curativo
     alta: 'ALTA NO FINAL DA TARDE APÓS TER URINADO E ESTAR MEXENDO AS PERNAS OU AMANHÃ PELA MANHÃ SE TUDO OK', // texto do médico
     mov: 'Usar a sandália pós-operatória sempre que estiver em pé, apoiando o peso no calcanhar. Manter o pé elevado sempre que estiver sentado ou deitado. Caminhar apenas o necessário nas primeiras semanas. Movimentar o tornozelo várias vezes ao dia.',
     fisio: [DOR, CIC, 'Amplitude de movimento passiva e ativa da 1ª articulação metatarsofalângica (GRADUAL)', 'Fortalecimento da musculatura intrínseca do pé (GRADUAL)', 'Treino de marcha com descarga progressiva e propriocepção (GRADUAL)']
+  },
+  // 16/12/2026, pedido do médico: só artrodese com fios de Kirschner, 90 dias, raqui, com antibiótico, orientações iguais
+  // às do hálux valgo (com o aviso dos fios). Fisioterapia como a do hálux valgo, sem mobilizar a articulação artrodesada.
+  halux_rigido: {
+    grupo: 'Tornozelo e pé', rotulo: 'Hálux rígido (artrodese da 1ª MTF com fios de Kirschner)',
+    texto: 'Artrodese da 1ª articulação metatarsofalangeana com fios de Kirschner, pé {lado}', gen: 'm',
+    diag: 'Hálux rígido', cid: 'M20.2', dias: 90, anestesia: 'anestesista', atb: 'cefalexina', fios: true,
+    alta: 'ALTA NO FINAL DA TARDE APÓS TER URINADO E ESTAR MEXENDO AS PERNAS OU AMANHÃ PELA MANHÃ SE TUDO OK',
+    mov: 'Usar a sandália pós-operatória sempre que estiver em pé, apoiando o peso no calcanhar. Manter o pé elevado sempre que estiver sentado ou deitado. Caminhar apenas o necessário nas primeiras semanas. Movimentar o tornozelo várias vezes ao dia.',
+    fisio: [DOR, CIC, 'Amplitude de movimento do tornozelo e dos dedos menores, sem mobilizar a 1ª articulação metatarsofalângica (artrodese) (GRADUAL)', 'Fortalecimento da musculatura intrínseca do pé (GRADUAL)', 'Treino de marcha com descarga progressiva e propriocepção (GRADUAL)']
   },
   // ---- Outros ----
   // Proposta do Claude em 14/12/2026 (diagnóstico, CID, dias, movimentação e fisioterapia): aguardando confirmação do médico
@@ -1349,6 +1360,24 @@ var DESCRICOES = {
     FECHAMENTO POR PLANOS COM VICRIL 2 E NYLON 3
     CURATIVO COMPRESSIVO
     URPA`),
+  // 16/12/2026: escrito pelo Claude a pedido do médico, no estilo dele (técnica padrão de artrodese com fios de Kirschner)
+  halux_rigido: M('Tornozelo e pé', 'Hálux rígido — artrodese da 1ª MTF com fios de Kirschner', 'RAQUIANESTESIA', `
+    PACIENTE EM DDH SOB {ANEST}
+    ASSEPSIA E ANTISSEPSIA
+    COLOCAÇÃO DE CAMPOS ESTÉREIS
+    INCISÃO DORSOMEDIAL SOBRE A ARTICULAÇÃO METATARSOFALANGEANA DO 1º DEDO DO PÉ {LADO}
+    DIVULSÃO POR PLANOS, TOMANDO CUIDADO COM AS ESTRUTURAS NOBRES E COM O TENDÃO EXTENSOR LONGO DO HÁLUX
+    CAPSULOTOMIA E EXPOSIÇÃO DA ARTICULAÇÃO METATARSOFALANGEANA
+    OBSERVADO [ARTROSE AVANÇADA, COM OSTEÓFITOS DORSAIS E PERDA DA CARTILAGEM ARTICULAR]
+    RESSECÇÃO DOS OSTEÓFITOS
+    PREPARO DAS SUPERFÍCIES ARTICULARES DA CABEÇA DO 1º METATARSO E DA BASE DA FALANGE PROXIMAL, COM RETIRADA DA CARTILAGEM ATÉ O OSSO SUBCONDRAL SANGRANTE
+    POSICIONAMENTO DO HÁLUX EM [LEVE VALGO E LEVE EXTENSÃO], EM ROTAÇÃO NEUTRA
+    FIXAÇÃO COM [2] FIOS DE KIRSCHNER [CRUZADOS] DE [2,0] MM
+    CONTROLE RADIOSCÓPICO: BOA POSIÇÃO DA ARTRODESE E DOS FIOS
+    FIOS DOBRADOS E CORTADOS [PARA FORA DA PELE]
+    FECHAMENTO POR PLANOS COM VICRIL 2 E NYLON 3
+    CURATIVO COMPRESSIVO
+    URPA`),
   morton: M('Tornozelo e pé', 'Neuroma de Morton — ressecção', 'RAQUIANESTESIA', `
     PACIENTE EM DDH SOB {ANEST}
     ASSEPSIA E ANTISSEPSIA
@@ -1398,7 +1427,7 @@ var DESCRICOES = {
 // Modelo padrão de cada procedimento do app (o médico pode trocar por paciente)
 var DESC_PADRAO = { gatilho: 'gatilho', carpo: 'carpo', cisto: 'cisto_sinovial', radio: 'radio_placa', manguito: 'manguito_aberto', clavicula: 'clavicula',
   umero: 'umero_philos', femur: 'femur_dhs', atq: 'atq_cimentada', apq: 'apq_bipolar', atj: 'atj', menisco: 'menisco',
-  lca: 'lca_flexores', tornozelo: 'tornozelo_bimaleolar', halux: 'halux', retirada_fk: 'desbridamento_fk', outro: '' };
+  lca: 'lca_flexores', tornozelo: 'tornozelo_bimaleolar', halux: 'halux', halux_rigido: 'halux_rigido', retirada_fk: 'desbridamento_fk', outro: '' };
 Object.keys(DESC_PADRAO).forEach(function (k) { PROCEDIMENTOS[k].desc = DESC_PADRAO[k]; });
 // Monta as linhas do modelo para um paciente
 function descricaoLinhas(d) {
@@ -1434,6 +1463,7 @@ var BREVE = {
   lca_flexores: 'RECONSTRUÇÃO DO LCA COM ENXERTO DE FLEXORES [QUÁDRUPLO, 8 MM], FIXAÇÃO [FEMORAL / TIBIAL], [MENISCOS / CARTILAGEM]',
   tornozelo_bimaleolar: 'PLACA 1/3 TUBULAR [DE 7 FUROS] NA FÍBULA E [2] PARAFUSOS CANULADOS NO MALÉOLO MEDIAL',
   halux: 'LIBERAÇÃO LATERAL, EXOSTECTOMIA E CAPSULORRAFIA MEDIAL, [ACHADOS]',
+  halux_rigido: 'ARTRODESE DA 1ª METATARSOFALANGEANA COM [2] FIOS DE KIRSCHNER, RESSECÇÃO DE OSTEÓFITOS, [ACHADOS]',
   desbridamento_fk: 'DESBRIDAMENTO E RETIRADA DE [2] FIOS DE KIRSCHNER, [SINAIS DE INFECÇÃO / ACHADOS]'
 };
 function breveLinha(d) {
@@ -1650,7 +1680,10 @@ var RECEITAS = { simples: 'receita simples', especial: 'controle especial (2 via
 function imprimivel(k) { var m = MEDICAMENTOS[k]; return !!m && m.receita !== 'A' && m.receita !== 'B'; }
 // Padrões do pacote (iguais aos de antes do banco): PACO, Sonridor e Ecoxe
 var MED_PADRAO = { opi: 'paco', ana: 'sonridor', aine: 'ecoxe' };
-function regraAtb(anest, exposta) { return exposta ? 'moxifloxacino' : anest === 'local' ? 'cefalexina' : 'nao'; }
+// proc: procedimentos com antibiótico mesmo com anestesista (campo atb; hálux valgo e rígido, pedido do médico em 16/12/2026)
+function regraAtb(anest, exposta, proc) {
+  return exposta ? 'moxifloxacino' : anest === 'local' ? 'cefalexina' : ((PROCEDIMENTOS[proc] || {}).atb || 'nao');
+}
 var TEL_PARTICULAR = '(48) 99932-9000'; // espaço que não quebra a linha
 function regraBN(tipo, hospital) { var t = TIPOS[tipo]; return t && t.bn && hospital === 'santateresinha' ? t : null; }
 
@@ -1719,7 +1752,7 @@ function pad2(n) { n = parseInt(n, 10); return n < 10 ? '0' + n : String(n); }
 
 // ---------- prescrições (usadas nos receituários e no resumo de alta) ----------
 function antibioticoDe(d) { // chave de ANTIBIOTICOS; compatível com o campo antigo cefalexina (true/false)
-  return d.antibiotico != null ? d.antibiotico : (d.cefalexina != null ? (d.cefalexina ? 'cefalexina' : 'nao') : regraAtb(d.anestesia));
+  return d.antibiotico != null ? d.antibiotico : (d.cefalexina != null ? (d.cefalexina ? 'cefalexina' : 'nao') : regraAtb(d.anestesia, false, d.proc));
 }
 // Remédio de um campo do paciente (opi/ana/aine): chave do banco, 'nao' ou ausente (= padrão, para dados antigos)
 function medDoCampo(d, campo, slot) {
@@ -2011,11 +2044,13 @@ function secoesPaciente(D, d) {
   // ---- Orientações ----
   var retiradaPontos = d.dataCirurgia ? ' (por volta de ' + dataBR(dataPontos(d.dataCirurgia)) + ')' : '';
   var OS = 24;
+  var fios = !!(PROCEDIMENTOS[d.proc] || {}).fios;
   var orient = [
     titulo('ORIENTAÇÕES PÓS-OPERATÓRIAS'),
     cabPaciente(),
     P([{ t: 'Cirurgia: ', b: true }, { t: procTxt + '.' }], { size: OS, after: 320 }),
-    P([{ t: 'Curativo: ', b: true }, { t: 'fazer no posto de saúde de 2 em 2 dias. Avise a unidade do PSF mais próxima da sua casa que você foi operado(a).' }], { size: OS, bullet: true, after: 220 }),
+    P([{ t: 'Curativo: ', b: true }, { t: 'fazer no posto de saúde de 2 em 2 dias. Avise a unidade do PSF mais próxima da sua casa que você foi operado(a).' +
+      (fios ? ' Cuidado para não puxar os fios metálicos na troca de curativos.' : '') }], { size: OS, bullet: true, after: 220 }),
     P([{ t: 'Ferida: ', b: true }, { t: 'não molhar até a retirada dos pontos.' }], { size: OS, bullet: true, after: 220 }),
     P([{ t: 'Pontos: ', b: true }, { t: 'retirar em 14 dias' + retiradaPontos + ', no posto de saúde.' }], { size: OS, bullet: true, after: 220 }),
     P([{ t: 'Movimentação: ', b: true }, { t: d.movimentacao || '' }], { size: OS, bullet: true, after: 220, align: AlignmentType.JUSTIFIED }),
@@ -2169,7 +2204,7 @@ function secaoResumo(D, d) {
   if ((parseInt(d.tvpDias, 10) || 0) > 0) cond.push('ANTICOAGULANTE');
   cond.push('FISIOTERAPIA');
   k.push(I(cond.join(' + ')));
-  k.push(I('CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS'));
+  k.push(I('CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS' + (pr.fios ? ' (CUIDADO COM OS FIOS)' : '')));
   k.push(I(bn ? 'RETORNO EM ' + UP(retTxt) + ', À TARDE, ' + UP(bn.local) : 'RETORNO EM CONSULTÓRIO EM ' + UP(retTxt) + (d.retornoHora ? ' ÀS ' + d.retornoHora.replace(':', 'H') : '')));
   k.push(I('RETORNO À EMERGÊNCIA HOSPITALAR SE ALGUM SINAL DE RISCO'));
   k.push(L(local ? 'ALTA HOSPITALAR' : alta, { after: 120 }));
@@ -2191,7 +2226,7 @@ function secaoResumo(D, d) {
     k.push(I(bn.marcar));
   } else k.push(L('• Retornar em consultório em ' + retTxt + (d.retornoHora ? ' às ' + d.retornoHora.replace(':', 'h') : '') + '.', { b: true }));
   k.push(L('Recomendações:', { after: 0 }));
-  ['Trocar curativos no Posto de Saúde de 2 em 2 dias.',
+  ['Trocar curativos no Posto de Saúde de 2 em 2 dias.' + (pr.fios ? ' Cuidado para não puxar os fios metálicos na troca de curativos.' : ''),
     'Avisar a unidade do PSF mais próxima de sua casa para acompanhamento com enfermeira ou médico da localidade.',
     'Retornar à emergência hospitalar se febre, vermelhidão, secreção na ferida ou dor que não cede com as medicações.',
     'Não molhar a ferida operatória até a retirada dos pontos.',
@@ -2284,7 +2319,7 @@ const fixAus = !S.ausV;
 if (fixAus) { S.ausV = 1; S.aus.push({ ini: '2026-12-28', fim: '2027-01-06' }); }
 S.lista = Array.isArray(S.lista) ? S.lista : [];
 S.lista.forEach(p => { if (p.exp !== 'sim') p.exp = 'nao';
-  if (!ANTIBIOTICOS[p.atb]) p.atb = p.cefa === 'sim' ? 'cefalexina' : p.cefa === 'nao' ? 'nao' : regraAtb(p.anest); delete p.cefa;
+  if (!ANTIBIOTICOS[p.atb]) p.atb = p.cefa === 'sim' ? 'cefalexina' : p.cefa === 'nao' ? 'nao' : regraAtb(p.anest, false, p.proc); delete p.cefa;
   if (p.tvp == null) p.tvp = (PROCEDIMENTOS[p.proc] || {}).tvp || 0;
   medPadrao(p);
   if (!TIPOS[p.tipo]) p.tipo = 'sus'; if (p.nasc == null) p.nasc = '';
@@ -2302,7 +2337,7 @@ function textoProc(p) { const pr = PROCEDIMENTOS[p.proc]; return pr && pr.texto 
 function aplicaPreset(p) {
   const pr = PROCEDIMENTOS[p.proc] || PROCEDIMENTOS.outro;
   if (pr.texto) p.ptxt = textoProc(p);
-  p.diag = pr.diag; p.cid = pr.cid; p.dias = pr.dias; p.anest = pr.anestesia; p.exp = 'nao'; p.atb = regraAtb(p.anest);
+  p.diag = pr.diag; p.cid = pr.cid; p.dias = pr.dias; p.anest = pr.anestesia; p.exp = 'nao'; p.atb = regraAtb(p.anest, false, p.proc);
   p.mov = pr.mov; p.fisio = pr.fisio.join('\n'); p.ses = pr.ses || 10; p.ini = pr.ini != null ? pr.ini : 14; p.tvp = pr.tvp || 0;
   p.desc = pr.desc || '';
 }
@@ -2321,7 +2356,7 @@ function medOpts(v, slot) {
   return '<option value="">Adicionar remédio…</option>' + Object.keys(g).map(c => '<optgroup label="' + esc(c) + '">' + g[c].map(o).join('') + '</optgroup>').join('');
 }
 function curtoMed(k) { const m = MEDICAMENTOS[k]; return m ? (m.curto || m.nome.split(' (')[0]) : ''; }
-// Regra do Dr. Leonardo (regraAtb no core): cefalexina com anestesia local, nenhum com anestesista, moxifloxacino na fratura exposta
+// Regra do Dr. Leonardo (regraAtb no core): cefalexina com anestesia local, nenhum com anestesista (salvo hálux valgo/rígido: cefalexina), moxifloxacino na fratura exposta
 const temExposta = p => (PROCEDIMENTOS[p.proc] || {}).grupo === 'Fraturas' || p.proc === 'outro';
 function recalcRet(p) {
   const H = S.cfg[p.hosp]; const bn = regraBN(p.tipo, p.hosp);
@@ -2341,7 +2376,7 @@ function novo(o) {
   const p = { id: 'p' + (seq++), nome: o.nome || '', end: '', tipo: TIPOS[o.tipo] ? o.tipo : 'sus', nasc: '', hosp: o.hosp || S.hosp, data: o.data || S.data,
     proc: PROCEDIMENTOS[o.proc] ? o.proc : 'gatilho', lado: o.lado === 'e' ? 'e' : o.lado === '' ? '' : 'd', dedo: o.dedo === '' ? '' : (o.dedo || '3º dedo'), orig: o.orig || '' };
   aplicaPreset(p); medPadrao(p);
-  if (o.anest === 'local' || o.anest === 'anestesista') { p.anest = o.anest; p.atb = regraAtb(p.anest); }
+  if (o.anest === 'local' || o.anest === 'anestesista') { p.anest = o.anest; p.atb = regraAtb(p.anest, false, p.proc); }
   if (p.proc === 'outro' && o.orig) p.ptxt = o.orig;
   // "Outro" vindo do mapa: texto, diagnóstico e CID sugeridos pela leitura do mapa (ficam em amarelo até ele conferir)
   if (p.proc === 'outro') {
@@ -2513,7 +2548,7 @@ $('lista').addEventListener('input', e => {
   if (f === 'lado' || f === 'dedo') p.ptxt = textoProc(p);
   if (f === 'proc') aplicaPreset(p);
   if (f === 'hosp' || f === 'data' || f === 'tipo') recalcRet(p);
-  if (f === 'anest' || f === 'exp') p.atb = regraAtb(p.anest, p.exp === 'sim' && temExposta(p));
+  if (f === 'anest' || f === 'exp') p.atb = regraAtb(p.anest, p.exp === 'sim' && temExposta(p), p.proc);
   if (['proc', 'lado', 'dedo', 'hosp', 'data', 'anest', 'tipo', 'exp'].includes(f)) redesenhaCard(p, f); else atualizaTopo(p);
   salvar();
 });
