@@ -2158,7 +2158,7 @@ function secaoResumo(D, d) {
   function BL(n, titulo, dica, quebra) { // título do bloco (não colar)
     return new Paragraph({ pageBreakBefore: !!quebra, keepNext: true, spacing: { before: quebra ? 0 : 280, after: 80 },
       border: { bottom: { style: D.BorderStyle.SINGLE, size: 6, color: AZ, space: 2 } },
-      children: [new TextRun({ text: '■ ' + n + '. ' + titulo, bold: true, font: 'Calibri', size: 22, color: AZ }),
+      children: [new TextRun({ text: '■ ' + titulo, bold: true, font: 'Calibri', size: 22, color: AZ }),
         new TextRun({ text: dica ? '   ' + dica : '', italics: true, font: 'Calibri', size: 17, color: '7F7F7F' })] });
   }
   function L(t, o) { o = o || {}; return P(typeof t === 'string' ? [{ t: t, b: o.b }] : t, { after: o.after || 0, size: 21 }); }
@@ -2175,7 +2175,6 @@ function secaoResumo(D, d) {
   var tem = function (t) { return rx.folhas.some(function (f) { return f.tipo === t; }); };
   var bn = regraBN(d.tipo, d.hospital);
   var retTxt = d.retorno ? dataBR(d.retorno) + ' (' + diaSemana(d.retorno) + ')' : '[DATA]';
-  var pontos = d.dataCirurgia ? dataBR(dataPontos(d.dataCirurgia)) : '';
 
   k.push(P([{ t: 'RESUMO DE ALTA — ' + (d.nome || ''), b: true }], { size: 26, after: 40 }));
   k.push(P([{ t: (H.nome || '') + (H.cidade ? ' — ' + H.cidade + '/' + (H.uf || 'SC') : '') + (tipo ? ' · ' + tipo.rotulo.replace(/ \(.*\)$/, '') : '') + ' · cirurgia em ' + dataCir }], { size: 20, after: 40 }));
@@ -2219,52 +2218,16 @@ function secaoResumo(D, d) {
       .forEach(function (s) { k.push(L(s)); });
   } else k.push(L('[Escolher o modelo em "Descrição cirúrgica" no app]'));
 
-  // 4) retorno e recomendações
-  k.push(BL(4, 'RETORNO E RECOMENDAÇÕES', 'entregues por escrito'));
-  if (bn) {
-    k.push(L('• Retornar em ' + retTxt + ', à tarde, ' + bn.local + '.', { b: true }));
-    k.push(I(bn.marcar));
-  } else k.push(L('• Retornar em consultório em ' + retTxt + (d.retornoHora ? ' às ' + d.retornoHora.replace(':', 'h') : '') + '.', { b: true }));
-  k.push(L('Recomendações:', { after: 0 }));
-  ['Trocar curativos no Posto de Saúde de 2 em 2 dias.' + (pr.fios ? ' Cuidado para não puxar os fios metálicos na troca de curativos.' : ''),
-    'Avisar a unidade do PSF mais próxima de sua casa para acompanhamento com enfermeira ou médico da localidade.',
-    'Retornar à emergência hospitalar se febre, vermelhidão, secreção na ferida ou dor que não cede com as medicações.',
-    'Não molhar a ferida operatória até a retirada dos pontos.',
-    'Retirar os pontos em 14 dias' + (pontos ? ' (por volta de ' + pontos + ')' : '') + ', no posto de saúde.']
-    .concat(d.movimentacao ? [d.movimentacao] : [])
-    .concat(tipo && tipo.tel ? ['Telefone particular do médico para dúvidas: ' + TEL_PARTICULAR + '.'] : [])
-    .forEach(function (s) { k.push(L('• ' + s)); });
-
-  // 5) fisioterapia
+  // 4) o que foi entregue na alta, resumido (pedido do médico em 16/12/2026): só para documentar no sistema do hospital,
+  // um bloco só, para colar sem editar. As orientações por escrito não entram (já foram entregues).
+  k.push(BL(0, 'ENTREGUE NA ALTA', 'colar na alta'));
+  var meds = [];
+  rx.folhas.forEach(function (f) { f.meds.forEach(function (m) { meds.push(m); }); });
+  k.push(L('RECEITA:' + (meds.length ? '' : ' SEM MEDICAÇÕES')));
+  meds.forEach(function (m) { k.push(I(UP(m.nome + ' (' + m.qtd + ') - ' + String(m.pos || '').replace(/\.$/, '')))); });
   var ini = fisioInicio(d), ses = d.sessoes || 10;
-  var objs = (d.fisio || []).filter(function (x) { return x && x.trim(); }).map(function (x) { return x.trim(); });
-  k.push(BL(5, 'FISIOTERAPIA', 'pedido entregue em folha própria'));
-  k.push(L((ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR' : 'INICIAR EM ' + ini + ' DIAS APÓS O TRATAMENTO CIRÚRGICO') + ', DE FORMA GRADUAL, CONFORME TOLERÂNCIA DO PACIENTE.', { after: 120 }));
-  k.push(L('Solicito:'));
-  objs.forEach(function (o) { k.push(I(o)); });
-  k.push(L(pad2(ses) + ' sessões', { after: 0 }));
-  k.push(L('OBRIGADO'));
-
-  // 6) receita
-  k.push(BL(6, 'RECEITA', rx.folhas.length + ' receituário' + (rx.folhas.length === 1 ? '' : 's') + ' de controle especial, 2 vias'));
-  var n = 0;
-  rx.folhas.forEach(function (f, j) {
-    if (j) k.push(L('----------------------------------------------------------------'));
-    var va = null;
-    f.meds.forEach(function (m) {
-      if (m.via !== va) { va = m.via; k.push(L(VIAS[va] || 'USO ORAL', { b: true })); }
-      n++;
-      k.push(L(') ' + m.nome + ' ' + new Array(Math.max(4, 60 - m.nome.length - m.qtd.length)).join('-') + ' ' + m.qtd));
-      [m.pos].concat(m.extra ? [m.extra] : [], m.linhas || []).forEach(function (s) { k.push(I(s)); });
-    });
-    if (f.nota) k.push(L('Atenção: ' + f.nota));
-  });
-  if (!n) k.push(L('[Sem medicações prescritas]'));
-
-  // 7) atestado
-  k.push(BL(7, 'ATESTADO', 'entregue'));
-  k.push(L('Afastamento do trabalho por ' + pad2(dias) + ' (' + porExtenso(dias) + ') dia' + (dias === 1 ? '' : 's') + ', a partir de ' + dataCir + (d.cid ? '. CID ' + d.cid : '') + '.'));
-
+  k.push(L('FISIOTERAPIA: ' + pad2(ses) + ' SESSÕES, ' + (ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR.' : 'INICIAR ' + ini + ' DIAS APÓS A CIRURGIA.')));
+  k.push(L('ATESTADO: ' + pad2(dias) + ' (' + UP(porExtenso(dias)) + ') DIA' + (dias === 1 ? '' : 'S') + ' DE AFASTAMENTO DO TRABALHO A PARTIR DE ' + dataCir + (d.cid ? ', CID ' + d.cid : '') + '.'));
   k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { before: 300, after: 0, size: 20 }));
 
   return {
