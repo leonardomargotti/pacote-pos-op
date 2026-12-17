@@ -2226,11 +2226,10 @@ function secaoResumo(D, d) {
   } else k.push(L('[Escolher o modelo em "Descrição cirúrgica" no app]'));
 
   var pontos = d.dataCirurgia ? dataBR(dataPontos(d.dataCirurgia)) : '';
-  var armazem = d.hospital === 'santoantonio';
   var retLinha = bn ? 'Retornar em ' + retTxt + ', à tarde, ' + bn.local + '.'
     : 'Retornar em consultório em ' + retTxt + (d.retornoHora ? ' às ' + d.retornoHora.replace(':', 'h') : '') + '.';
-  // Retorno e recomendações completos: só em Armazém, onde o médico põe o resumo de alta no sistema (16/12/2026)
-  if (armazem) {
+  // Retorno e recomendações completos em todos os hospitais (17/12/2026; de 16 a 17/12 era só em Armazém)
+  {
     k.push(BL(0, 'RETORNO E RECOMENDAÇÕES', 'entregues por escrito'));
     k.push(L(retLinha, { b: true }));
     if (bn) k.push(I(bn.marcar));
@@ -2247,15 +2246,9 @@ function secaoResumo(D, d) {
   }
 
   // O que foi entregue na alta, resumido (pedido do médico em 16/12/2026): só para documentar no sistema do hospital,
-  // um bloco só, para colar sem editar. Fora de Armazém, as orientações entram numa linha curta.
-  // Ordem pedida pelo médico em 16/12/2026: orientações, retorno, fisioterapia, atestado, receita
+  // um bloco só, para colar sem editar. As orientações e o retorno estão no bloco acima.
+  // Ordem pedida pelo médico em 16/12/2026: fisioterapia, atestado, receita
   k.push(BL(0, 'ENTREGUE NA ALTA'));
-  if (!armazem) {
-    k.push(L('ORIENTAÇÕES POR ESCRITO: CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS' + (pr.fios ? ' (CUIDADO COM OS FIOS)' : '') +
-      ', NÃO MOLHAR A FERIDA, RETIRAR OS PONTOS EM 14 DIAS' + (pontos ? ' (' + pontos + ')' : '') +
-      ', MOVIMENTAÇÃO E CUIDADOS DO PROCEDIMENTO, EMERGÊNCIA SE FEBRE, VERMELHIDÃO, SECREÇÃO OU DOR QUE NÃO CEDE.', { after: 1 }));
-    k.push(L(UP(retLinha), { after: 1 }));
-  }
   var ini = fisioInicio(d), ses = d.sessoes || 10;
   k.push(L('FISIOTERAPIA: ' + pad2(ses) + ' SESSÕES, ' + (ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR.' : 'INICIAR ' + ini + ' DIAS APÓS A CIRURGIA.'), { after: 1 }));
   k.push(L('ATESTADO: ' + pad2(dias) + ' (' + UP(porExtenso(dias)) + ') DIA' + (dias === 1 ? '' : 'S') + ' DE AFASTAMENTO DO TRABALHO A PARTIR DE ' + dataCir + (d.cid ? ', CID ' + d.cid : '') + '.', { after: 1 }));
