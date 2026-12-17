@@ -2155,17 +2155,21 @@ function secaoResumo(D, d) {
 
   // Blocos separados, no formato dos textos do médico (16/12/2026): cada bloco é colado num lugar do prontuário.
   var AZ = '1F3864';
-  function BL(n, titulo, dica, quebra) { // título do bloco (não colar)
-    return new Paragraph({ pageBreakBefore: !!quebra, keepNext: true, spacing: { before: quebra ? 0 : 280, after: 80 },
-      border: { bottom: { style: D.BorderStyle.SINGLE, size: 6, color: AZ, space: 2 } },
-      children: [new TextRun({ text: '■ ' + titulo, bold: true, font: 'Calibri', size: 22, color: AZ }),
-        ] }); // sem dica ao lado do título (pedido do médico em 16/12/2026)
+  // O sistema do hospital só aceita texto puro ao colar, em ANSI (16 e 17/12/2026): recuo, espaço entre parágrafos e borda
+  // do Word se perdem, e "■" vira "?". Por isso: o espaço é uma linha em branco de verdade, o recuo é um caractere de
+  // tabulação, o traço sob o título é uma linha de hífens e só se usam caracteres que existem no Windows-1252.
+  function VAZIA() { return P('', { after: 0, size: 21 }); }
+  function BL(n, titulo, dica, quebra) { // título do bloco: sem número, sem dica e sem "■" (pedido do médico em 16 e 17/12/2026)
+    var t = new Paragraph({ pageBreakBefore: !!quebra, keepNext: true, spacing: { after: 0, line: 252 },
+      children: [new TextRun({ text: titulo, bold: true, font: 'Calibri', size: 22, color: AZ })] });
+    var tr = new Paragraph({ keepNext: true, spacing: { after: 0, line: 252 },
+      children: [new TextRun({ text: new Array(61).join('-'), font: 'Calibri', size: 21, color: AZ })] });
+    return (quebra ? [] : [VAZIA(), VAZIA()]).concat([t, tr, VAZIA()]);
   }
-  // O sistema do hospital só aceita texto puro ao colar (16/12/2026): recuo e espaço entre parágrafos do Word se perdem.
-  // Por isso o espaço vira uma linha em branco de verdade e o recuo vira um caractere de tabulação no texto.
   function L(t, o) { o = o || {}; var p = P(typeof t === 'string' ? [{ t: t, b: o.b }] : t, { after: 0, size: 21 });
-    return o.after ? [p, P('', { after: 0, size: 21 })] : p; }
-  function I(t) { return new Paragraph({ spacing: { after: 0, line: 252 },
+    return o.after ? [p, VAZIA()] : p; }
+  // recuo pendente no Word (a 2ª linha fica alinhada depois do Tab); no texto puro sai só o Tab
+  function I(t) { return new Paragraph({ spacing: { after: 0, line: 252 }, indent: { left: 720, hanging: 720 },
     children: [new TextRun({ children: [new D.Tab(), t], font: 'Calibri', size: 21 })] }); }
   function UP(s) { return String(s || '').toUpperCase(); }
   var LADO = lado ? (/^e/i.test(lado) ? 'ESQUERDO' : 'DIREITO') : '';
@@ -2182,7 +2186,7 @@ function secaoResumo(D, d) {
   k.push(P([{ t: 'RESUMO DE ALTA — ' + (d.nome || ''), b: true }], { size: 26, after: 40 }));
   k.push(P([{ t: (H.nome || '') + (H.cidade ? ' — ' + H.cidade + '/' + (H.uf || 'SC') : '') + (tipo ? ' · ' + tipo.rotulo.replace(/ \(.*\)$/, '') : '') + ' · cirurgia em ' + dataCir }], { size: 20, after: 40 }));
   k.push(new Paragraph({ spacing: { after: 0 }, children: [new TextRun({ font: 'Calibri', size: 17, italics: true, color: '7F7F7F',
-    text: 'Cada bloco ■ é colado num lugar do prontuário (o título azul não). Conferir e completar o que estiver entre colchetes [ ].' })] }));
+    text: 'Cada bloco é colado num lugar do prontuário. Conferir e completar o que estiver entre colchetes [ ].' })] }));
 
   // 1) internação (antes da cirurgia)
   k.push(BL(1, 'INTERNAÇÃO', 'colar antes da cirurgia'));
@@ -2228,9 +2232,10 @@ function secaoResumo(D, d) {
   // Retorno e recomendações completos: só em Armazém, onde o médico põe o resumo de alta no sistema (16/12/2026)
   if (armazem) {
     k.push(BL(0, 'RETORNO E RECOMENDAÇÕES', 'entregues por escrito'));
-    k.push(L('• ' + retLinha, { b: true }));
+    k.push(L(retLinha, { b: true }));
     if (bn) k.push(I(bn.marcar));
-    k.push(L('Recomendações:', { after: 0 }));
+    k.push(VAZIA());
+    k.push(L('Recomendações:'));
     ['Trocar curativos no Posto de Saúde de 2 em 2 dias.' + (pr.fios ? ' Cuidado para não puxar os fios metálicos na troca de curativos.' : ''),
       'Avisar a unidade do PSF mais próxima de sua casa para acompanhamento com enfermeira ou médico da localidade.',
       'Retornar à emergência hospitalar se febre, vermelhidão, secreção na ferida ou dor que não cede com as medicações.',
@@ -2238,7 +2243,7 @@ function secaoResumo(D, d) {
       'Retirar os pontos em 14 dias' + (pontos ? ' (por volta de ' + pontos + ')' : '') + ', no posto de saúde.']
       .concat(d.movimentacao ? [d.movimentacao] : [])
       .concat(tipo && tipo.tel ? ['Telefone particular do médico para dúvidas: ' + TEL_PARTICULAR + '.'] : [])
-      .forEach(function (s) { k.push(L('• ' + s)); });
+      .forEach(function (s) { k.push(I('- ' + s)); }); // hífen em vez de "•", que pode virar "?" no sistema
   }
 
   // O que foi entregue na alta, resumido (pedido do médico em 16/12/2026): só para documentar no sistema do hospital,
@@ -2248,16 +2253,18 @@ function secaoResumo(D, d) {
   if (!armazem) {
     k.push(L('ORIENTAÇÕES POR ESCRITO: CURATIVOS NO POSTO DE SAÚDE DE 2 EM 2 DIAS' + (pr.fios ? ' (CUIDADO COM OS FIOS)' : '') +
       ', NÃO MOLHAR A FERIDA, RETIRAR OS PONTOS EM 14 DIAS' + (pontos ? ' (' + pontos + ')' : '') +
-      ', MOVIMENTAÇÃO E CUIDADOS DO PROCEDIMENTO, EMERGÊNCIA SE FEBRE, VERMELHIDÃO, SECREÇÃO OU DOR QUE NÃO CEDE.'));
-    k.push(L(UP(retLinha)));
+      ', MOVIMENTAÇÃO E CUIDADOS DO PROCEDIMENTO, EMERGÊNCIA SE FEBRE, VERMELHIDÃO, SECREÇÃO OU DOR QUE NÃO CEDE.', { after: 1 }));
+    k.push(L(UP(retLinha), { after: 1 }));
   }
   var ini = fisioInicio(d), ses = d.sessoes || 10;
-  k.push(L('FISIOTERAPIA: ' + pad2(ses) + ' SESSÕES, ' + (ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR.' : 'INICIAR ' + ini + ' DIAS APÓS A CIRURGIA.')));
-  k.push(L('ATESTADO: ' + pad2(dias) + ' (' + UP(porExtenso(dias)) + ') DIA' + (dias === 1 ? '' : 'S') + ' DE AFASTAMENTO DO TRABALHO A PARTIR DE ' + dataCir + (d.cid ? ', CID ' + d.cid : '') + '.'));
+  k.push(L('FISIOTERAPIA: ' + pad2(ses) + ' SESSÕES, ' + (ini === 0 ? 'INICIAR IMEDIATAMENTE APÓS A ALTA HOSPITALAR.' : 'INICIAR ' + ini + ' DIAS APÓS A CIRURGIA.'), { after: 1 }));
+  k.push(L('ATESTADO: ' + pad2(dias) + ' (' + UP(porExtenso(dias)) + ') DIA' + (dias === 1 ? '' : 'S') + ' DE AFASTAMENTO DO TRABALHO A PARTIR DE ' + dataCir + (d.cid ? ', CID ' + d.cid : '') + '.', { after: 1 }));
   var meds = [];
   rx.folhas.forEach(function (f) { f.meds.forEach(function (m) { meds.push(m); }); });
   k.push(L('RECEITA:' + (meds.length ? '' : ' SEM MEDICAÇÕES')));
-  meds.forEach(function (m) { k.push(I(UP(m.nome + ' (' + m.qtd + ') - ' + String(m.pos || '').replace(/\.$/, '')))); });  k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { before: 300, after: 0, size: 20 }));
+  meds.forEach(function (m) { k.push(I(UP(m.nome + ' (' + m.qtd + ') - ' + String(m.pos || '').replace(/\.$/, '')))); });
+  k.push(VAZIA());
+  k.push(P([{ t: MEDICO.nome, b: true }, { t: ' · ' + MEDICO.cred }], { after: 0, size: 20 }));
 
   return {
     properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 850, bottom: 850, left: 1000, right: 1000, header: 400, footer: 400 } } },
